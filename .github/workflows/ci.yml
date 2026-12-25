@@ -44,10 +44,12 @@ jobs:
       - name: Init database schema
         env:
           DB_URL: postgresql://postgres:password@localhost:5432/econsight
+          DB_URL_READONLY: postgresql://econsight_reader:ci_reader@localhost:5432/econsight
         run: python -c "import asyncio; from econsight.db.connection import init_db; asyncio.run(init_db())"
       - name: Run unit + integration tests
         env:
           DB_URL: postgresql://postgres:password@localhost:5432/econsight
+          DB_URL_READONLY: postgresql://econsight_reader:ci_reader@localhost:5432/econsight
         run: pytest -v --tb=short
 
   frontend:
@@ -75,6 +77,7 @@ jobs:
         run: |
           cat > .env.docker <<'EOF'
           POSTGRES_PASSWORD=ci_password
+          READER_PASSWORD=ci_reader
           GROQ_API_KEY=
           AUTO_SEED=false
           AUTO_SEED_MODELS=false
@@ -93,6 +96,8 @@ jobs:
           exit 1
       - name: Smoke test status endpoint
         run: curl -sf http://localhost/api/status | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['seeding_status'] in ('idle','ready')"
+      - name: Smoke test read-only database login
+        run: curl -sf http://localhost/api/export/forecasts.csv | grep -q period_date
       - name: Tear down
         if: always()
         run: docker compose down -v

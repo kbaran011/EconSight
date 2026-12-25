@@ -42,3 +42,12 @@ def test_railway_requires_database_config(
     monkeypatch.setenv("RAILWAY_ENVIRONMENT", "production")
     with pytest.raises(ValueError, match="Database URL not configured"):
         _reload_settings(monkeypatch, tmp_path)
+
+
+def test_readonly_url_does_not_fall_back_to_admin(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: object
+) -> None:
+    monkeypatch.delenv("DB_URL_READONLY", raising=False)
+    monkeypatch.setenv("DATABASE_URL", "postgres://admin:pass@db.example.com:5432/railway")
+    settings = _reload_settings(monkeypatch, tmp_path)
+    assert settings.db_url_readonly == ""

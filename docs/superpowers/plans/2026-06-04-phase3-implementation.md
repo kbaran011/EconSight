@@ -113,14 +113,14 @@ Add to your local `.env` file:
 ```
 ANTHROPIC_API_KEY=<your actual key from console.anthropic.com>
 CORS_ORIGINS=http://localhost:5173
-DB_URL_READONLY=postgresql://econsight_reader:kbdbaran@localhost:5432/econsight
+DB_URL_READONLY=postgresql://econsight_reader:<your-password>@localhost:5432/econsight
 ```
 
 - [ ] **Step 5: Create read-only PostgreSQL role**
 
 ```bash
-PGPASSWORD=kbdbaran /Library/PostgreSQL/18/bin/psql -U postgres -h localhost econsight -c "
-CREATE ROLE econsight_reader LOGIN PASSWORD 'kbdbaran';
+PGPASSWORD=<your-password> /Library/PostgreSQL/18/bin/psql -U postgres -h localhost econsight -c "
+CREATE ROLE econsight_reader LOGIN PASSWORD '<your-password>';
 GRANT SELECT ON ALL TABLES IN SCHEMA marts TO econsight_reader;
 "
 ```
