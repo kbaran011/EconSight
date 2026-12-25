@@ -9,10 +9,11 @@ from econsight.api.schemas import ForecastPoint
 router = APIRouter()
 
 _FORECAST_SQL = """
-    SELECT period_date, target, horizon_months, model_type, point_forecast,
+    SELECT DISTINCT ON (target, horizon_months, model_type)
+           period_date, target, horizon_months, model_type, point_forecast,
            p10, p50, p90, scenario_base, scenario_upside, scenario_downside
     FROM marts.model_forecasts
-    ORDER BY target, horizon_months, model_type
+    ORDER BY target, horizon_months, model_type, period_date DESC
 """
 
 

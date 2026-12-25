@@ -117,8 +117,10 @@ async def generate_brief(conn: psycopg.AsyncConnection) -> bytes:
         )
         score_rows = await cur.fetchall()
         await cur.execute(
-            "SELECT target, horizon_months, model_type, point_forecast "
-            "FROM marts.model_forecasts ORDER BY target, horizon_months, model_type"
+            "SELECT DISTINCT ON (target, horizon_months, model_type) "
+            "target, horizon_months, model_type, point_forecast "
+            "FROM marts.model_forecasts "
+            "ORDER BY target, horizon_months, model_type, period_date DESC"
         )
         forecast_rows = await cur.fetchall()
         await cur.execute(

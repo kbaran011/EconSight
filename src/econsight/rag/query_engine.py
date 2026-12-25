@@ -23,6 +23,8 @@ Available tables (SELECT only, marts schema):
   unemployment_delta, data_complete
 - marts.model_forecasts: period_date, target, horizon_months, model_type, point_forecast,
   p10, p50, p90, scenario_base, scenario_upside, scenario_downside, created_at
+  (period_date is the month being forecast; horizon_months is 1 or 3; model_type is 'var' or
+  'xgboost'; older forecasts are kept, so use the greatest period_date for the current one)
 - marts.economic_health_score: period_date, score, component_scores, updated_at
 Indicators are published on different schedules, so recent rows contain NULLs. For the latest
 value of an indicator, filter on that column IS NOT NULL (not on data_complete) and include

@@ -21,7 +21,7 @@ const CAPABILITIES = [
   },
   {
     title: 'Econometric Models',
-    desc: 'VAR/VECM for impulse response analysis, XGBoost for 12-month forecasts with SHAP explainability, and Monte Carlo simulation for P10/P50/P90 scenario bands.',
+    desc: 'VAR/VECM for impulse response analysis, XGBoost for 1- and 3-month forecasts with SHAP explainability, and P10/P50/P90 bands simulated from past forecast errors.',
   },
   {
     title: 'Composite Health Score',
@@ -84,7 +84,7 @@ export default function About() {
           </p>
           <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed">
             EconSight aggregates, models, and surfaces this data through a consulting-grade interface — giving
-            decision-makers a live composite health score, 12-month forecasts with scenario bands, and a natural
+            decision-makers a live composite health score, 1- and 3-month forecasts with scenario bands, and a natural
             language Q&A layer that answers questions against both live database queries and a semantic index of the full analysis.
           </p>
         </div>

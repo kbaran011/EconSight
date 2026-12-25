@@ -7,7 +7,7 @@ import {
   CartesianGrid, ResponsiveContainer, Legend,
 } from 'recharts'
 
-interface TooltipEntry { name: string; value: number | null }
+interface TooltipEntry { name: string; value: number | number[] | null }
 interface TooltipProps { active?: boolean; payload?: TooltipEntry[]; label?: string }
 const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
   if (!active || !payload?.length) return null
@@ -17,7 +17,7 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
       {payload.map((p) => p.value != null && (
         <div key={p.name} className="flex justify-between gap-4 text-[12px]">
           <span className="text-[var(--text-muted)]">{p.name}</span>
-          <span className="font-serif font-bold text-[var(--text-primary)]">{typeof p.value === 'number' ? p.value.toFixed(4) : p.value}</span>
+          <span className="font-serif font-bold text-[var(--text-primary)]">{Array.isArray(p.value) ? p.value.map(v => v.toFixed(2)).join('–') : p.value.toFixed(2)}</span>
         </div>
       ))}
     </div>
@@ -33,27 +33,29 @@ export default function Forecasts() {
 
   const rows = data?.filter(f => f.target === activeTarget) ?? []
 
-  const chartData = rows.map(f => ({
-    date: f.period_date.slice(0, 7),
-    Forecast:  +(f.point_forecast).toFixed(4),
-    P10:       f.p10 != null ? +f.p10.toFixed(4) : null,
-    P90:       f.p90 != null ? +f.p90.toFixed(4) : null,
-    Upside:    f.scenario_upside   != null ? +f.scenario_upside.toFixed(4)   : null,
-    Base:      f.scenario_base     != null ? +f.scenario_base.toFixed(4)     : null,
-    Downside:  f.scenario_downside != null ? +f.scenario_downside.toFixed(4) : null,
-  }))
+  const horizons = [...new Set(rows.map(f => f.horizon_months))].sort((a, b) => a - b)
+  const xgbAt = (h: number) => rows.find(f => f.horizon_months === h && f.model_type === 'xgboost')
+  const varAt = (h: number) => rows.find(f => f.horizon_months === h && f.model_type === 'var')
 
-  const hasInterval  = chartData.some(d => d.P10 != null && d.P90 != null)
-  const hasScenarios = chartData.some(d => d.Base != null)
+  const chartData = horizons.map(h => {
+    const xgb = xgbAt(h)
+    return {
+      date:    (xgb ?? varAt(h))?.period_date.slice(0, 7),
+      XGBoost: xgb?.point_forecast ?? null,
+      VAR:     varAt(h)?.point_forecast ?? null,
+      Range:   xgb?.p10 != null && xgb.p90 != null ? [xgb.p10, xgb.p90] : null,
+    }
+  })
 
-  const latestForecast = rows.at(-1)
+  const hasInterval = chartData.some(d => d.Range != null)
+  const headline = xgbAt(horizons.at(-1) ?? 0)
 
   return (
     <div className="space-y-6">
       <div>
         <p className="section-label">Econometric Projections</p>
         <h1 className="font-serif font-bold text-[28px] tracking-tight text-[var(--text-primary)]">Forecasts</h1>
-        <p className="text-sm text-[var(--text-muted)] mt-0.5">VAR / XGBoost models with Monte Carlo scenario bands</p>
+        <p className="text-sm text-[var(--text-muted)] mt-0.5">VAR and XGBoost forecasts, 1 and 3 months ahead. The P10–P90 range reflects how far past XGBoost forecasts missed.</p>
       </div>
 
       {/* Target selector */}
@@ -79,13 +81,13 @@ export default function Forecasts() {
       )}
 
       {/* Summary stats */}
-      {latestForecast && (
+      {headline && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
-            { label: 'Point Forecast', value: latestForecast.point_forecast?.toFixed(4) },
-            { label: 'P10 (Bear)',     value: latestForecast.p10?.toFixed(4) ?? '—' },
-            { label: 'P90 (Bull)',     value: latestForecast.p90?.toFixed(4) ?? '—' },
-            { label: 'Model',          value: latestForecast.model_type },
+            { label: 'XGBoost Forecast', value: headline.point_forecast.toFixed(2) },
+            { label: 'P10',              value: headline.p10?.toFixed(2) ?? '—' },
+            { label: 'P90',              value: headline.p90?.toFixed(2) ?? '—' },
+            { label: 'Forecast Month',   value: headline.period_date.slice(0, 7) },
           ].map(s => (
             <div key={s.label} className="ed-card p-4">
               <p className="stat-label">{s.label}</p>
@@ -98,15 +100,7 @@ export default function Forecasts() {
       {/* Chart */}
       <div className="ed-card p-6">
         <div className="flex items-start justify-between gap-4 mb-2">
-          <p className="section-label mb-0">{activeTarget} — 12-Month Horizon</p>
-          {latestForecast && latestForecast.p10 != null && latestForecast.p90 != null && (
-            <p className="text-[12px] text-[var(--text-secondary)] max-w-xs text-right leading-relaxed">
-              <span className="font-semibold text-[var(--text-primary)]">{latestForecast.model_type}</span> projects{' '}
-              <span className="font-mono text-[var(--primary)] font-semibold">{latestForecast.point_forecast.toFixed(3)}</span>
-              {' '}at 12 months — P10/P90 range{' '}
-              <span className="font-mono text-[var(--text-secondary)]">{latestForecast.p10.toFixed(3)}–{latestForecast.p90.toFixed(3)}</span>
-            </p>
-          )}
+          <p className="section-label mb-0">{activeTarget} — 1 and 3 Months Ahead</p>
         </div>
         {isLoading ? <Skeleton className="h-64 w-full" /> : isError ? (
           <p className="text-red-500 text-sm">Failed to load forecasts</p>
@@ -117,15 +111,12 @@ export default function Forecasts() {
             <ComposedChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
               <CartesianGrid vertical={false} stroke="var(--surface-2)" />
               <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--text-xmuted)', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 10, fill: 'var(--text-xmuted)', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} />
+              <YAxis domain={['auto', 'auto']} tickFormatter={(v: number) => v.toFixed(1)} tick={{ fontSize: 10, fill: 'var(--text-xmuted)', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} />
               <Tooltip content={<CustomTooltip />} />
               <Legend iconType="plainline" iconSize={16} wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
-              {hasInterval && <Area type="monotone" dataKey="P90" fill="rgba(26,122,85,0.10)" stroke="none" name="P90" />}
-              {hasInterval && <Area type="monotone" dataKey="P10" fill="#ffffff" stroke="none" name="P10" />}
-              <Line type="monotone" dataKey="Forecast" stroke="#1a7a55" strokeWidth={2} dot={false} />
-              {hasScenarios && <Line type="monotone" dataKey="Upside"   stroke="#1a6a3a" strokeWidth={1.5} strokeDasharray="5 3" dot={false} />}
-              {hasScenarios && <Line type="monotone" dataKey="Base"     stroke="#1a7a55" strokeOpacity={0.6} strokeWidth={1.5} strokeDasharray="5 3" dot={false} />}
-              {hasScenarios && <Line type="monotone" dataKey="Downside" stroke="#c9483a" strokeWidth={1.5} strokeDasharray="5 3" dot={false} />}
+              {hasInterval && <Area type="monotone" dataKey="Range" fill="#1a7a55" fillOpacity={0.12} stroke="none" name="P10–P90" />}
+              <Line type="monotone" dataKey="XGBoost" stroke="#1a7a55" strokeWidth={2} dot={{ r: 3 }} />
+              <Line type="monotone" dataKey="VAR" stroke="#c9483a" strokeWidth={1.5} strokeDasharray="5 3" dot={{ r: 3 }} />
             </ComposedChart>
           </ResponsiveContainer>
         )}
@@ -152,12 +143,12 @@ export default function Forecasts() {
                     <td className="table-td font-medium text-[var(--text-primary)]">{f.period_date.slice(0, 7)}</td>
                     <td className="table-td">{f.horizon_months}mo</td>
                     <td className="table-td text-[var(--text-muted)]">{f.model_type}</td>
-                    <td className="table-td font-medium">{f.point_forecast.toFixed(4)}</td>
-                    <td className="table-td text-[var(--text-secondary)]">{f.p10?.toFixed(4) ?? '—'}</td>
-                    <td className="table-td text-[var(--text-secondary)]">{f.p90?.toFixed(4) ?? '—'}</td>
-                    <td className="table-td text-amber-600">{f.scenario_base?.toFixed(4) ?? '—'}</td>
-                    <td className="table-td text-emerald-600">{f.scenario_upside?.toFixed(4) ?? '—'}</td>
-                    <td className="table-td text-red-500">{f.scenario_downside?.toFixed(4) ?? '—'}</td>
+                    <td className="table-td font-medium">{f.point_forecast.toFixed(2)}</td>
+                    <td className="table-td text-[var(--text-secondary)]">{f.p10?.toFixed(2) ?? '—'}</td>
+                    <td className="table-td text-[var(--text-secondary)]">{f.p90?.toFixed(2) ?? '—'}</td>
+                    <td className="table-td text-amber-600">{f.scenario_base?.toFixed(2) ?? '—'}</td>
+                    <td className="table-td text-emerald-600">{f.scenario_upside?.toFixed(2) ?? '—'}</td>
+                    <td className="table-td text-red-500">{f.scenario_downside?.toFixed(2) ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>
