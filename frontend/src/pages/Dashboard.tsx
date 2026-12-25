@@ -104,7 +104,6 @@ export default function Dashboard() {
 
   const allRows = indicatorsQ.data ?? []
   const latest  = allRows.at(-1)
-  const prev    = allRows.at(-2)
 
   const historyData = healthQ.data?.history.slice(-18).map(h => ({
     date: h.period_date.slice(0, 7),
@@ -113,16 +112,21 @@ export default function Dashboard() {
 
   const chartData = historyData ?? []
 
-  function delta(key: keyof IndicatorRow) {
-    const a = latest?.[key] as number | null
-    const b = prev?.[key]   as number | null
-    if (a == null || b == null) return null
-    return a - b
-  }
-
-  function sparklineData(key: keyof IndicatorRow) {
-    return allRows.slice(-12).map(r => r[key] as number).filter(v => v != null)
-  }
+  // Series are published on different schedules, so each card uses its own latest reading.
+  const cards = INDICATORS.flatMap(ind => {
+    const points = allRows.filter(r => r[ind.key] != null)
+    const last = points.at(-1)
+    if (!last) return []  // e.g. retail trade, which was discontinued
+    const val = last[ind.key] as number
+    const before = points.at(-2)?.[ind.key] as number | undefined
+    return [{
+      ...ind,
+      val,
+      month: last.period_date.slice(0, 7),
+      d: before != null ? val - before : null,
+      spark: allRows.slice(-12).map(r => r[ind.key] as number).filter(v => v != null),
+    }]
+  })
 
   return (
     <div className="space-y-6">
@@ -201,22 +205,19 @@ export default function Dashboard() {
 
       {/* Indicator cards with sparklines */}
       <div>
-        <p className="section-label">Key Indicators — Latest Period</p>
+        <p className="section-label">Key Indicators — Latest Available</p>
         {indicatorsQ.isLoading
           ? <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
             </div>
           : latest
             ? <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {INDICATORS.map(({ key, label, unit, invert }, index) => {
-                  const val  = latest[key] as number | null
-                  const d    = delta(key)
+                {cards.map(({ key, label, unit, invert, val, month, d, spark }, index) => {
                   const up   = d != null && d > 0
                   const down = d != null && d < 0
                   // For inverted indicators (lower = better), colour logic flips
                   const good = invert ? down : up
                   const bad  = invert ? up   : down
-                  const spark = sparklineData(key)
                   const sparkColor = good ? '#1a7a55' : bad ? '#c9483a' : '#94a3b8'
 
                   const deltaClass = up && good
@@ -239,15 +240,18 @@ export default function Dashboard() {
                         animationDelay: `${index * 60}ms`,
                       }}
                     >
-                      <p className="stat-label">{label}</p>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <p className="stat-label">{label}</p>
+                        <span className="text-[11px] text-[var(--text-muted)] whitespace-nowrap">{month}</span>
+                      </div>
                       <div className="flex items-end justify-between gap-2">
                         <div>
                           <p className="stat-value">
-                            {val != null ? `${(+val).toFixed(2)}` : '—'}<span className="text-[14px] font-normal text-[var(--text-muted)]">{unit}</span>
+                            {val.toLocaleString('en-CA', { maximumFractionDigits: 2 })}<span className="text-[14px] font-normal text-[var(--text-muted)]">{unit}</span>
                           </p>
                           {d != null && (
                             <p className={deltaClass}>
-                              {up ? '▲' : down ? '▼' : '–'} {Math.abs(d).toFixed(2)}{unit}
+                              {up ? '▲' : down ? '▼' : '–'} {Math.abs(d).toLocaleString('en-CA', { maximumFractionDigits: 2 })}{unit}
                             </p>
                           )}
                         </div>

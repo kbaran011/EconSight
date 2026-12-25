@@ -7,9 +7,9 @@ import chromadb
 from sentence_transformers import SentenceTransformer
 
 from econsight.db.connection import PROJECT_ROOT
+from econsight.rag.ingestion import collection_name
 
 _CHROMA_PATH = str(PROJECT_ROOT / "models" / "chroma_db")
-_COLLECTION_NAME = "phase2_report"
 _MODEL_NAME = "all-MiniLM-L6-v2"
 
 _model: SentenceTransformer | None = None
@@ -22,12 +22,12 @@ def _get_model() -> SentenceTransformer:
     return _model
 
 
-async def retrieve(question: str, top_k: int = 5) -> list[dict[str, str]]:
+async def retrieve(question: str, top_k: int = 3) -> list[dict[str, str]]:
     model = await asyncio.to_thread(_get_model)
     embedding = await asyncio.to_thread(model.encode, [question])
 
     client = chromadb.PersistentClient(path=_CHROMA_PATH)
-    collection = client.get_or_create_collection(_COLLECTION_NAME)
+    collection = client.get_or_create_collection(collection_name())
     count = collection.count()
     if count == 0:
         return []
