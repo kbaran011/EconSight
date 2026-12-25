@@ -18,7 +18,7 @@ services:
     env_file: .env.docker
     environment:
       DB_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/econsight
-      DB_URL_READONLY: postgresql://econsight_reader:${READER_PASSWORD:?set READER_PASSWORD in .env.docker}@postgres:5432/econsight
+      DB_URL_READONLY: postgresql://econsight_reader:${READER_PASSWORD:-}@postgres:5432/econsight
       CORS_ORIGINS: '["http://localhost"]'
       AUTO_SEED: ${AUTO_SEED:-true}
       AUTO_SEED_MODELS: ${AUTO_SEED_MODELS:-true}

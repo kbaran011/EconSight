@@ -96,6 +96,8 @@ jobs:
           exit 1
       - name: Smoke test status endpoint
         run: curl -sf http://localhost/api/status | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['seeding_status'] in ('idle','ready')"
+      - name: Smoke test read-only database login
+        run: curl -sf http://localhost/api/export/forecasts.csv | grep -q period_date
       - name: Tear down
         if: always()
         run: docker compose down -v
