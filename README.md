@@ -49,7 +49,7 @@ tests/              # 69-test pytest suite, run in CI on every push
 
 ```bash
 cp .env.docker.example .env.docker
-# Add GROQ_API_KEY from console.groq.com (free)
+# Add GROQ_API_KEY from console.groq.com (free), and set POSTGRES_PASSWORD and READER_PASSWORD
 docker compose --env-file .env.docker up --build
 ```
 

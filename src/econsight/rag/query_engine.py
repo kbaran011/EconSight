@@ -111,7 +111,8 @@ async def _sql_answer(question: str) -> RAGResponse:
             body = "\n".join(" | ".join(str(v) for v in row) for row in rows)
             answer = f"{header}\n{'---' * len(cols)}\n{body}"
     except Exception as exc:
-        answer = f"Query failed: {exc}"
+        logger.error("rag.sql_failed", sql=sql, error=str(exc))
+        answer = "That query could not be run. Try rephrasing the question."
 
     return RAGResponse(answer=answer, sources=["database"], query_type="sql")
 
