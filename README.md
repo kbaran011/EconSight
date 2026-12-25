@@ -57,7 +57,7 @@ Open **http://localhost**. Data fetches and models train in the background (~3�
 
 ## Key Features
 
-- **Composite health score** — 10 z-score normalised indicators averaged to a 0–10 index, updated monthly
+- **Composite health score** — 8 z-scored indicators, each with a fixed good/bad direction, averaged to a monthly 0–10 index where 5 is the historical average
 - **1- and 3-month forecasts** — XGBoost point estimates with P10/P90 bands simulated from out-of-sample errors and upside/downside scenarios
 - **RAG Q&A** — routes natural language questions to either live SQL queries or semantic search over the analysis notebook
 - **PDF report** — one-click executive brief via WeasyPrint

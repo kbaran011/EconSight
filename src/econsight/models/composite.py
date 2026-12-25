@@ -1,86 +1,65 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from statistics import NormalDist
 
 import joblib
-import numpy as np
 import pandas as pd
-from sklearn.decomposition import PCA
-from sklearn.preprocessing import StandardScaler
 
-_RAW_COLS = [
-    "gdp", "cpi", "unemployment_rate", "ippi", "retail_trade",
-    "overnight_rate", "cadusd", "bond_10yr", "m2pp",
-]
-_FLIP_COLS = {"cpi", "unemployment_rate", "ippi", "yield_spread"}
+INFLATION_TARGET = 2.0  # Bank of Canada midpoint, percent
+
+
+def health_components(monthly: pd.DataFrame) -> pd.DataFrame:
+    """Turn load_monthly() output into readings where higher always means healthier.
+
+    Trending series enter as growth rates, so the score cannot rise or fall just because time
+    passes. M2++ is left out because faster money growth is not clearly good or bad.
+    """
+
+    def yoy(col: str) -> pd.Series:
+        return (monthly[col] / monthly[col].shift(12) - 1) * 100
+
+    return pd.DataFrame(
+        {
+            "gdp": yoy("gdp"),
+            "unemployment_rate": -monthly["unemployment_rate"],
+            "cpi": -(yoy("cpi") - INFLATION_TARGET).abs(),
+            "ippi": -(yoy("ippi") - INFLATION_TARGET).abs(),
+            "overnight_rate": -monthly["overnight_rate"],
+            "bond_10yr": -monthly["bond_10yr"],
+            "yield_spread": monthly["bond_10yr"] - monthly["overnight_rate"],
+            "cadusd": -yoy("cadusd").abs(),
+        }
+    ).dropna()
 
 
 class CompositeScorer:
+    """Equal-weight 0-10 index; 5 means every indicator sits at its historical average."""
+
     def __init__(self) -> None:
-        self._scaler: StandardScaler | None = None
-        self._pca: PCA | None = None
-        self._weights: np.ndarray | None = None
-        self._score_min: float | None = None
-        self._score_max: float | None = None
+        self._mean: pd.Series | None = None
+        self._std: pd.Series | None = None
 
-    def _prepare(self, df: pd.DataFrame) -> pd.DataFrame:
-        data = df[_RAW_COLS].copy()
-        data = data.ffill().bfill()
-        data["yield_spread"] = data["bond_10yr"] - data["overnight_rate"]
-        for col in _FLIP_COLS:
-            data[col] = -data[col]
-        return data
+    def fit(self, monthly: pd.DataFrame) -> None:
+        components = health_components(monthly)
+        self._mean = components.mean()
+        self._std = components.std(ddof=0).replace(0, 1.0)
 
-    def fit(self, df: pd.DataFrame) -> None:
-        data = self._prepare(df)
-        self._scaler = StandardScaler()
-        scaled = self._scaler.fit_transform(data)
-        self._pca = PCA(n_components=1, random_state=42)
-        scores_raw = self._pca.fit_transform(scaled).ravel()
-        self._weights = self._pca.components_[0]
-        self._score_min = float(scores_raw.min())
-        self._score_max = float(scores_raw.max())
-
-    def score(self, df: pd.DataFrame) -> pd.DataFrame:
-        if self._scaler is None or self._pca is None:
+    def score(self, monthly: pd.DataFrame) -> pd.DataFrame:
+        """component_scores holds each indicator's z-score; negative values pull it down."""
+        if self._mean is None or self._std is None:
             raise RuntimeError("Call fit() before score()")
-        data = self._prepare(df)
-        scaled = self._scaler.transform(data)
-        raw_scores = self._pca.transform(scaled).ravel()
-        denom = (self._score_max - self._score_min) or 1.0  # type: ignore[operator]
-        scores_100 = (raw_scores - self._score_min) / denom * 100.0
-        scores_100 = np.clip(scores_100, 0.0, 100.0)
-
-        col_names = list(data.columns)
-        component_scores = [
-            {
-                col: float(scaled[i, j] * self._weights[j])  # type: ignore[index]
-                for j, col in enumerate(col_names)
-            }
-            for i in range(len(df))
-        ]
+        z = (health_components(monthly) - self._mean) / self._std
+        # The normal CDF bounds each indicator, so one extreme month cannot swamp the rest.
+        scores = 10 * z.map(NormalDist().cdf).mean(axis=1)
         return pd.DataFrame(
-            {"score": scores_100, "component_scores": component_scores},
-            index=df.index,
+            {"score": scores, "component_scores": z.to_dict(orient="records")}, index=z.index
         )
 
     def save(self, path: Path) -> None:
-        joblib.dump(
-            {
-                "scaler": self._scaler,
-                "pca": self._pca,
-                "weights": self._weights,
-                "score_min": self._score_min,
-                "score_max": self._score_max,
-            },
-            path,
-        )
+        joblib.dump({"mean": self._mean, "std": self._std}, path)
 
     def load(self, path: Path) -> None:
-        data: dict[str, Any] = joblib.load(path)
-        self._scaler = data["scaler"]
-        self._pca = data["pca"]
-        self._weights = data["weights"]
-        self._score_min = data["score_min"]
-        self._score_max = data["score_max"]
+        data = joblib.load(path)
+        self._mean = data["mean"]
+        self._std = data["std"]
