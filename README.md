@@ -22,7 +22,7 @@ Ingests 9 macro indicators from Statistics Canada and the Bank of Canada into a 
 | Data | Python · PostgreSQL 16 · httpx async · psycopg3 |
 | Models | statsmodels (VAR/VECM) · XGBoost · SHAP · scikit-learn |
 | Backend | FastAPI · ChromaDB · sentence-transformers · WeasyPrint |
-| AI | Llama 3.3-70b via Groq · RAG (SQL + semantic routing) |
+| AI | GPT-OSS 120B via Groq · RAG (SQL + semantic routing) |
 | Frontend | React · TypeScript · Tailwind CSS · Recharts · TanStack Query |
 | DevOps | Docker Compose · GitHub Actions CI · Railway |
 
