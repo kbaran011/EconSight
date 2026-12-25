@@ -24,9 +24,9 @@ tr:nth-child(even) { background: #f8f9fa; }
 
 
 def _score_color(score: float) -> str:
-    if score >= 60:
+    if score >= 7:
         return "#16a34a"
-    if score >= 40:
+    if score >= 5:
         return "#d97706"
     return "#dc2626"
 
@@ -42,7 +42,7 @@ def _render_brief_html(
     delta_sign = "+" if score_delta >= 0 else ""
     risk_rows = "".join(
         f"<tr><td>{name.replace('_', ' ').title()}</td>"
-        f"<td>{value:.2f}</td><td>{trend}</td></tr>"
+        f"<td>{value:+.2f}</td><td>{trend}</td></tr>"
         for name, value, trend in risk_indicators
     )
     forecast_rows = "".join(
@@ -59,12 +59,12 @@ def _render_brief_html(
 <p style="color:#666;font-size:14px;margin-top:-8px">{month_label}</p>
 
 <h2>Economic Health Score</h2>
-<div class="score">{latest_score:.1f}<span style="font-size:24px">/100</span></div>
+<div class="score">{latest_score:.1f}<span style="font-size:24px">/10</span></div>
 <div class="delta">{delta_sign}{score_delta:.1f} from prior month</div>
 
 <h2>Key Risk Indicators</h2>
 <table>
-<tr><th>Indicator</th><th>Latest Value</th><th>Trend</th></tr>
+<tr><th>Indicator</th><th>Std. Devs from Average</th><th>Reading</th></tr>
 {risk_rows}
 </table>
 
@@ -92,7 +92,7 @@ async def _build_outlook(
         )
         prompt = (
             f"Write a 2-sentence plain-language economic outlook for Canadian SMEs. "
-            f"Health score: {score:.1f}/100. Forecasts: {fc_text}."
+            f"Health score: {score:.1f}/10 (5 is the historical average). Forecasts: {fc_text}."
         )
         r = await client.messages.create(
             model="claude-sonnet-4-6",
@@ -129,7 +129,7 @@ async def generate_brief(conn: psycopg.AsyncConnection) -> bytes:
         )
         comp_row = await cur.fetchone()
 
-    latest_score = float(score_rows[0][1]) if score_rows else 50.0
+    latest_score = float(score_rows[0][1]) if score_rows else 5.0
     prev_score = float(score_rows[1][1]) if len(score_rows) > 1 else latest_score
     delta = latest_score - prev_score
     month_label = str(score_rows[0][0]) if score_rows else "N/A"
@@ -139,7 +139,10 @@ async def generate_brief(conn: psycopg.AsyncConnection) -> bytes:
         comp_scores = {k: float(v) for k, v in comp_row[0].items()}
 
     risk_indicators = sorted(comp_scores.items(), key=lambda x: x[1])[:3]
-    risk_list = [(k, abs(v), "↓" if v < 0 else "↑") for k, v in risk_indicators]
+    risk_list = [
+        (k, v, "Weaker than average" if v < 0 else "Stronger than average")
+        for k, v in risk_indicators
+    ]
 
     # SQL column order: target(0), horizon_months(1), model_type(2), point_forecast(3)
     var_1m: dict[str, float] = {}

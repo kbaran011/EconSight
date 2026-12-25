@@ -25,7 +25,7 @@ const CAPABILITIES = [
   },
   {
     title: 'Composite Health Score',
-    desc: '10 indicators z-score normalised against their 15-year history, sign-adjusted so higher = better, then averaged into a 0–10 index updated each month.',
+    desc: '8 indicators compared with their own averages since 2018, sign-adjusted so higher = better, then averaged into a 0–10 index where 5 is average.',
   },
   {
     title: 'RAG Q&A',
