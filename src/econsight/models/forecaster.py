@@ -11,8 +11,8 @@ from psycopg.types.json import Jsonb
 from econsight.config import configure_logging, get_logger
 from econsight.db.connection import PROJECT_ROOT, db_connection
 from econsight.models.composite import CompositeScorer
-from econsight.models.features import build_feature_matrix, load_mart
-from econsight.models.monte_carlo import SimulationResult, simulate
+from econsight.models.features import build_feature_matrix, load_mart, load_monthly
+from econsight.models.monte_carlo import SimulationResult, scenarios_for, simulate
 from econsight.models.var_model import VARModel
 from econsight.models.xgb_model import HORIZONS, TARGETS, XGBForecastModel
 
@@ -50,10 +50,9 @@ _HEALTH_UPSERT = """
 """
 
 
-def _next_month(last_date: date) -> date:
-    month = last_date.month % 12 + 1
-    year = last_date.year + (1 if last_date.month == 12 else 0)
-    return date(year, month, 1)
+def _add_months(start: date, months: int) -> date:
+    years, month0 = divmod(start.month - 1 + months, 12)
+    return date(start.year + years, month0 + 1, 1)
 
 
 async def upsert_forecasts(
@@ -63,24 +62,23 @@ async def upsert_forecasts(
     X: pd.DataFrame,
     sim: SimulationResult,
 ) -> None:
-    forecast_date = _next_month(X.index[-1])
+    origin = X.index[-1]
     rows: list[ForecastRow] = []
     # VAR rows — MC columns are NULL
     for h, targets in var_forecasts.items():
         for target, point in targets.items():
-            rows.append((forecast_date, target, h, "var", point,
+            rows.append((_add_months(origin, h), target, h, "var", point,
                          None, None, None, None, None, None))
     # XGBoost rows — include MC bands and scenarios
     for (target, h), model in xgb_models.items():
         point = model.predict(X)
         band = sim.bands[(target, h)]
-        scenario_base = sim.scenarios["base"][target]
-        scenario_up = sim.scenarios["upside"][target]
-        scenario_dn = sim.scenarios["downside"][target]
+        scenarios = scenarios_for(sim.bands, h)
         rows.append((
-            forecast_date, target, h, "xgboost", point,
+            _add_months(origin, h), target, h, "xgboost", point,
             band["p10"], band["p50"], band["p90"],
-            scenario_base, scenario_up, scenario_dn,
+            scenarios["base"][target], scenarios["upside"][target],
+            scenarios["downside"][target],
         ))
     async with conn.cursor() as cur:
         await cur.executemany(_FORECAST_UPSERT, rows)
@@ -104,23 +102,25 @@ async def run_models() -> None:
     log.info("phase2.start")
 
     async with db_connection() as conn:
-        df_raw = await load_mart(conn)
-        log.info("data.loaded", rows=len(df_raw))
-
-        X = build_feature_matrix(df_raw)
-        log.info("features.built", cols=X.shape[1])
+        df_quarterly = await load_mart(conn)
+        df_monthly = await load_monthly(conn)
+        X = build_feature_matrix(df_monthly)
+        # Every model forecasts from the same origin: the last month with complete inputs.
+        levels = df_monthly.loc[: X.index[-1]]
+        log.info("features.built", rows=len(X), cols=X.shape[1], origin=str(X.index[-1]))
 
         # VAR/VECM
         var = VARModel()
-        var.fit(df_raw)
-        var_forecasts = var.predict(horizons=HORIZONS)
+        var.fit(levels)
+        last_levels = {t: float(levels[t].iloc[-1]) for t in TARGETS}
+        var_forecasts = var.predict_levels(last_levels, horizons=HORIZONS)
         log.info("var.done")
 
         # XGBoost — 6 models (3 targets × 2 horizons)
         xgb_models: dict[tuple[str, int], XGBForecastModel] = {}
         for target in TARGETS:
             for h in HORIZONS:
-                y = df_raw[target].shift(-h).dropna()
+                y = levels[target].shift(-h).dropna()
                 common = X.index.intersection(y.index)
                 model = XGBForecastModel(target=target, horizon=h)
                 metrics = model.fit(X.loc[common], y.loc[common])
@@ -134,8 +134,8 @@ async def run_models() -> None:
 
         # Composite score
         scorer = CompositeScorer()
-        scorer.fit(df_raw)
-        scores = scorer.score(df_raw)
+        scorer.fit(df_quarterly)
+        scores = scorer.score(df_quarterly)
         log.info("composite.done",
                  latest_score=round(float(scores["score"].iloc[-1]), 1))
 
