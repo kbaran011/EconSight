@@ -181,9 +181,9 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
               { dim: 'Labour Market',       indicators: 'Unemployment Rate',                    icon: '👷' },
-              { dim: 'Price Stability',      indicators: 'CPI Index · CPI YoY · IPPI',          icon: '📊' },
+              { dim: 'Price Stability',      indicators: 'CPI & producer price inflation vs 2%',          icon: '📊' },
               { dim: 'Financial Conditions', indicators: 'Overnight Rate · 10-yr Yield · Spread', icon: '🏦' },
-              { dim: 'Trade & External',     indicators: 'CAD/USD · M2++ · GDP · Retail Trade', icon: '🌐' },
+              { dim: 'Trade & External',     indicators: 'GDP growth · CAD/USD stability', icon: '🌐' },
             ].map(({ dim, indicators, icon }) => (
               <div key={dim} className="space-y-1">
                 <p className="text-[11px] font-semibold text-[var(--text-primary)]">{icon} {dim}</p>
@@ -192,7 +192,7 @@ export default function Dashboard() {
             ))}
           </div>
           <p className="text-[11px] text-[var(--text-muted)] mt-4 pt-3 border-t border-[var(--border)]">
-            Methodology: each indicator is z-score normalised against its 15-year history, sign-adjusted so higher = better, then averaged into a 0–10 composite. Current score of{' '}
+            Methodology: each indicator is compared with its own average since 2018, sign-adjusted so higher = better, then averaged into a 0–10 composite where 5 is average. Current score of{' '}
             <span className="font-semibold text-[var(--primary)]">{healthQ.data.latest_score.toFixed(2)}</span>
             {' '}indicates <span className="font-semibold">{healthQ.data.latest_score >= 7 ? 'strong' : healthQ.data.latest_score >= 5 ? 'moderate' : 'weak'}</span> macroeconomic conditions.
           </p>
