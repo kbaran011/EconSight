@@ -8,6 +8,7 @@ from econsight.api.schemas import RAGResponse
 from econsight.config import get_logger, settings
 from econsight.db.connection import db_connection_readonly
 from econsight.rag.retriever import retrieve
+from econsight.rag.snapshot import live_snapshot
 
 logger = get_logger(__name__)
 
@@ -126,22 +127,31 @@ async def _sql_answer(question: str) -> RAGResponse:
 
 
 async def _narrative_answer(question: str) -> RAGResponse:
-    chunks = await retrieve(question, top_k=5)
+    chunks = await retrieve(question)
     if not chunks:
         return RAGResponse(
             answer=(
-                "The analysis report has not been indexed yet. "
-                "Please run the Phase 2 notebook first."
+                "The methodology notes are still loading. "
+                "Please try again in a minute."
             ),
             sources=[],
             query_type="narrative",
         )
     context = "\n\n".join(f"[{c['title']}]\n{c['text']}" for c in chunks)
+    sources = [c["title"] for c in chunks]
+    try:
+        async with db_connection_readonly() as conn:
+            context += f"\n\n[Latest data]\n{(await live_snapshot(conn)).as_text()}"
+        sources.append("database")
+    except Exception as exc:
+        # Explanations still work without figures.
+        logger.error("rag.snapshot_failed", error=str(exc))
     answer_text = await _complete(
-        "Answer the question using only the provided context. Be concise and factual.",
+        "Answer the question in 2 to 4 plain sentences, using only the provided context. "
+        "Take every figure from [Latest data] and name its month. If the context does not "
+        "answer the question, say so. Never calculate new figures or guess causes. No markdown.",
         f"Context:\n{context}\n\nQuestion: {question}",
     )
-    sources = list({c["title"] for c in chunks if c["title"]})
     return RAGResponse(
         answer=answer_text,
         sources=sources,

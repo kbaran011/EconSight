@@ -25,7 +25,6 @@ dependencies = [
     "groq>=1.4",
     "chromadb>=0.5",
     "sentence-transformers>=3.0",
-    "beautifulsoup4>=4.12",
     "weasyprint>=62.0",
     "pypdf>=4.0",
     "nbconvert>=7.0",
@@ -73,5 +72,5 @@ module = ["joblib", "shap", "sklearn.*", "xgboost", "statsmodels.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = ["chromadb", "chromadb.*", "sentence_transformers", "weasyprint", "bs4", "pypdf", "anthropic", "anthropic.*"]
+module = ["chromadb", "chromadb.*", "sentence_transformers", "weasyprint", "pypdf"]
 ignore_missing_imports = true
