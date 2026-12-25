@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 
-from groq import AsyncGroq
+from groq import AsyncGroq, GroqError
 
 from econsight.api.schemas import RAGResponse
 from econsight.config import get_logger, settings
@@ -12,7 +12,9 @@ from econsight.rag.retriever import retrieve
 logger = get_logger(__name__)
 
 _client = AsyncGroq(api_key=settings.groq_api_key)
-_MODEL = "llama-3.3-70b-versatile"
+_MODEL = "openai/gpt-oss-120b"
+# Reasoning tokens count toward this limit, so a tight cap yields an empty reply.
+_MAX_COMPLETION_TOKENS = 2048
 
 _SCHEMA_CONTEXT = """
 Available tables (SELECT only, marts schema):
@@ -22,6 +24,9 @@ Available tables (SELECT only, marts schema):
 - marts.model_forecasts: period_date, target, horizon_months, model_type, point_forecast,
   p10, p50, p90, scenario_base, scenario_upside, scenario_downside, created_at
 - marts.economic_health_score: period_date, score, component_scores, updated_at
+Indicators are published on different schedules, so recent rows contain NULLs. For the latest
+value of an indicator, filter on that column IS NOT NULL (not on data_complete) and include
+period_date in the result.
 """
 
 _DANGEROUS = re.compile(
@@ -34,47 +39,56 @@ def _is_safe_sql(query: str) -> bool:
     return not bool(_DANGEROUS.search(query))
 
 
-def _text(response: object) -> str:
-    return response.choices[0].message.content or ""  # type: ignore[attr-defined]
+class RAGUnavailableError(Exception):
+    """The language model could not produce a reply."""
+
+
+def _clean_sql(reply: str) -> str:
+    """Strip markdown fences and the single trailing semicolon models tend to add."""
+    sql = reply.strip().removeprefix("```sql").removesuffix("```").strip()
+    return sql.removesuffix(";").rstrip()
+
+
+async def _complete(system: str, user: str) -> str:
+    try:
+        response = await _client.chat.completions.create(
+            model=_MODEL,
+            max_completion_tokens=_MAX_COMPLETION_TOKENS,
+            reasoning_effort="low",
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+        )
+    except GroqError as exc:
+        logger.error("rag.llm_failed", model=_MODEL, error=str(exc))
+        raise RAGUnavailableError from exc
+    text = (response.choices[0].message.content or "").strip()
+    if not text:
+        logger.error("rag.llm_empty_reply", model=_MODEL)
+        raise RAGUnavailableError
+    return text
 
 
 async def _classify(question: str) -> str:
-    response = await _client.chat.completions.create(
-        model=_MODEL,
-        max_tokens=10,
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "Classify the question as 'sql' if it asks for specific data values, dates, "
-                    "or statistics that need a database query, or 'narrative' if it asks for "
-                    "analysis, explanation, or insight. "
-                    "Reply with only the word 'sql' or 'narrative'."
-                ),
-            },
-            {"role": "user", "content": question},
-        ],
+    reply = await _complete(
+        "Classify the question as 'sql' if it asks for specific data values, dates, "
+        "or statistics that need a database query, or 'narrative' if it asks for "
+        "analysis, explanation, or insight. "
+        "Reply with only the word 'sql' or 'narrative'.",
+        question,
     )
-    return _text(response).strip().lower()
+    return reply.lower()
 
 
 async def _sql_answer(question: str) -> RAGResponse:
-    response = await _client.chat.completions.create(
-        model=_MODEL,
-        max_tokens=256,
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "Generate a single read-only PostgreSQL SELECT query to answer the question. "
-                    f"Use only these tables:\n{_SCHEMA_CONTEXT}\n"
-                    "Reply with only the SQL query, no explanation, no markdown."
-                ),
-            },
-            {"role": "user", "content": question},
-        ],
+    reply = await _complete(
+        "Generate a single read-only PostgreSQL SELECT query to answer the question. "
+        f"Use only these tables:\n{_SCHEMA_CONTEXT}\n"
+        "Reply with only the SQL query, no explanation, no markdown.",
+        question,
     )
-    sql = _text(response).strip().removeprefix("```sql").removesuffix("```").strip()
+    sql = _clean_sql(reply)
 
     if not _is_safe_sql(sql):
         return RAGResponse(
@@ -114,23 +128,13 @@ async def _narrative_answer(question: str) -> RAGResponse:
             query_type="narrative",
         )
     context = "\n\n".join(f"[{c['title']}]\n{c['text']}" for c in chunks)
-    response = await _client.chat.completions.create(
-        model=_MODEL,
-        max_tokens=512,
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "Answer the question using only the provided context."
-                    " Be concise and factual."
-                ),
-            },
-            {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {question}"},
-        ],
+    answer_text = await _complete(
+        "Answer the question using only the provided context. Be concise and factual.",
+        f"Context:\n{context}\n\nQuestion: {question}",
     )
     sources = list({c["title"] for c in chunks if c["title"]})
     return RAGResponse(
-        answer=_text(response),
+        answer=answer_text,
         sources=sources,
         query_type="narrative",
     )
