@@ -4,7 +4,7 @@ const STACK = [
   { category: 'Data Engineering', items: 'Python 3.12 · PostgreSQL 16 · SQL marts · httpx · tenacity · Pydantic' },
   { category: 'Econometrics',     items: 'statsmodels · XGBoost · SHAP · scikit-learn · pandas · matplotlib' },
   { category: 'Backend API',      items: 'FastAPI · uvicorn · psycopg3 · ChromaDB · sentence-transformers · WeasyPrint' },
-  { category: 'AI / LLM',         items: 'Llama 3.3-70b via Groq · RAG pipeline · SQL generation · semantic retrieval' },
+  { category: 'AI / LLM',         items: 'GPT-OSS 120B via Groq · RAG pipeline · SQL generation · semantic retrieval' },
   { category: 'Frontend',         items: 'React · TypeScript · Tailwind CSS · shadcn/ui · Recharts · TanStack Query' },
   { category: 'DevOps',           items: 'GitHub Actions · Docker Compose · Railway · pytest · mypy · ruff' },
 ]
@@ -29,7 +29,7 @@ const CAPABILITIES = [
   },
   {
     title: 'RAG Q&A',
-    desc: 'Natural language questions are routed to either live SQL queries or semantic search over the analysis notebook — powered by Llama 3.3-70b via Groq.',
+    desc: 'Natural language questions are routed to either live SQL queries or semantic search over the analysis notebook — powered by GPT-OSS 120B via Groq.',
   },
 ]
 
