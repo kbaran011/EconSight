@@ -65,15 +65,8 @@ class Settings(BaseSettings):
     http_timeout: float = 30.0
     http_max_retries: int = 5
     cors_origins: list[str] = ["http://localhost:5173"]
-    db_url_readonly: str = Field(
-        default=_LOCAL_DB_DEFAULT,
-        validation_alias=AliasChoices(
-            "DB_URL_READONLY",
-            "DATABASE_URL",
-            "DATABASE_PUBLIC_URL",
-            "DATABASE_PRIVATE_URL",
-        ),
-    )
+    # Login for AI-written SQL and exports. Has no fallback, so it can never silently be admin.
+    db_url_readonly: str = ""
     anthropic_api_key: str = ""
     groq_api_key: str = ""
     auto_seed: bool = False
@@ -101,15 +94,7 @@ class Settings(BaseSettings):
         else:
             self.db_url = _normalize_pg_url(self.db_url)
 
-        if _is_local_default(self.db_url_readonly):
-            if not _is_local_default(self.db_url):
-                self.db_url_readonly = self.db_url
-            else:
-                pg_url = _url_from_pg_env()
-                if pg_url:
-                    self.db_url_readonly = pg_url
-        else:
-            self.db_url_readonly = _normalize_pg_url(self.db_url_readonly)
+        self.db_url_readonly = _normalize_pg_url(self.db_url_readonly)
 
         if os.environ.get("RAILWAY_ENVIRONMENT") and _is_local_default(self.db_url):
             raise ValueError(
