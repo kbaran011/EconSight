@@ -1355,7 +1355,7 @@ cd "/Users/barandursun/AI PROJECT/EconSight" && .venv/bin/python -c "import asyn
 - [ ] **Step 3: Verify both tables exist**
 
 ```bash
-PGPASSWORD=kbdbaran /Library/PostgreSQL/18/bin/psql -U postgres -h localhost econsight -c "\dt marts.*"
+PGPASSWORD=<your-password> /Library/PostgreSQL/18/bin/psql -U postgres -h localhost econsight -c "\dt marts.*"
 ```
 
 Expected: 3 tables — `mart_monthly_macro_indicators`, `model_forecasts`, `economic_health_score`
@@ -1545,10 +1545,10 @@ Expected: logs showing data loaded, features built, VAR done, 6 XGBoost models f
 - [ ] **Step 3: Verify DB rows**
 
 ```bash
-PGPASSWORD=kbdbaran /Library/PostgreSQL/18/bin/psql -U postgres -h localhost econsight -c \
+PGPASSWORD=<your-password> /Library/PostgreSQL/18/bin/psql -U postgres -h localhost econsight -c \
   "SELECT target, horizon_months, model_type, point_forecast, p10, p90 FROM marts.model_forecasts ORDER BY model_type, target, horizon_months;"
 
-PGPASSWORD=kbdbaran /Library/PostgreSQL/18/bin/psql -U postgres -h localhost econsight -c \
+PGPASSWORD=<your-password> /Library/PostgreSQL/18/bin/psql -U postgres -h localhost econsight -c \
   "SELECT period_date, score FROM marts.economic_health_score ORDER BY period_date DESC LIMIT 5;"
 ```
 
@@ -1923,10 +1923,10 @@ Expected: 4 Phase 1 integration tests PASS
 - [ ] **Step 5: Verify DB state**
 
 ```bash
-PGPASSWORD=kbdbaran /Library/PostgreSQL/18/bin/psql -U postgres -h localhost econsight -c \
+PGPASSWORD=<your-password> /Library/PostgreSQL/18/bin/psql -U postgres -h localhost econsight -c \
   "SELECT model_type, target, horizon_months, round(point_forecast, 3) AS forecast, round(p10, 3) AS p10, round(p90, 3) AS p90 FROM marts.model_forecasts ORDER BY model_type, target, horizon_months;"
 
-PGPASSWORD=kbdbaran /Library/PostgreSQL/18/bin/psql -U postgres -h localhost econsight -c \
+PGPASSWORD=<your-password> /Library/PostgreSQL/18/bin/psql -U postgres -h localhost econsight -c \
   "SELECT COUNT(*) AS total_months, round(MIN(score), 1) AS min_score, round(MAX(score), 1) AS max_score, round(AVG(score), 1) AS avg_score FROM marts.economic_health_score;"
 ```
 

@@ -88,13 +88,16 @@ CREATE TABLE IF NOT EXISTS marts.economic_health_score (
     updated_at       timestamptz NOT NULL DEFAULT now()
 );
 
--- Read-only role for API endpoints (safe to re-run)
+-- Read-only role for API endpoints (safe to re-run). Never put its password here: init_db()
+-- enables the login with the password from DB_URL_READONLY, or disables it if that is unset.
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'econsight_reader') THEN
-        CREATE ROLE econsight_reader LOGIN PASSWORD 'kbdbaran';
+        CREATE ROLE econsight_reader NOLOGIN;
     END IF;
 END$$;
+ALTER ROLE econsight_reader SET default_transaction_read_only = on;
+ALTER ROLE econsight_reader SET statement_timeout = '5s';
 GRANT USAGE ON SCHEMA marts TO econsight_reader;
 GRANT SELECT ON ALL TABLES IN SCHEMA marts TO econsight_reader;
 ALTER DEFAULT PRIVILEGES IN SCHEMA marts GRANT SELECT ON TABLES TO econsight_reader;
