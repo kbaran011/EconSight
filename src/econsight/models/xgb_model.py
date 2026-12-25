@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import shap
 from sklearn.metrics import mean_absolute_error, mean_squared_error
-from xgboost import XGBRegressor
+from xgboost.sklearn import XGBRegressor
 
 TARGETS: list[str] = ["cpi", "unemployment_rate", "overnight_rate"]
 HORIZONS: list[int] = [1, 3]
