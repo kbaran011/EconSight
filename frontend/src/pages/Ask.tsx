@@ -1,11 +1,17 @@
 import { useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { queryRAG } from '../api/client'
 import type { RAGResponse } from '../api/client'
 
 interface HistoryEntry {
   question: string
   response: RAGResponse
+}
+
+function errorMessage(error: unknown): string {
+  const detail: unknown = isAxiosError(error) ? error.response?.data?.detail : undefined
+  return typeof detail === 'string' ? detail : 'The analysis service is unavailable.'
 }
 
 const EXAMPLES = [
@@ -163,7 +169,7 @@ export default function Ask() {
         <div className="bg-red-50 rounded-xl border border-red-200 p-5">
           <p className="text-[13px] font-semibold text-red-700">Query Failed</p>
           <p className="text-[13px] text-red-600 mt-1">
-            {mutation.error instanceof Error ? mutation.error.message : 'The analysis service is unavailable.'}
+            {errorMessage(mutation.error)}
           </p>
         </div>
       )}
