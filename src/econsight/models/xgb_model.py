@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,10 @@ from xgboost.sklearn import XGBRegressor
 TARGETS: list[str] = ["cpi", "unemployment_rate", "overnight_rate"]
 HORIZONS: list[int] = [1, 3]
 
+# Spring 2020 moves are many times larger than any others and dominate a squared-error fit.
+# Training skips pairs that start or end here; evaluation never skips anything.
+COVID_SHOCK = (date(2020, 3, 1), date(2020, 6, 1))
+
 
 @dataclass
 class ModelMetrics:
@@ -25,29 +30,60 @@ class ModelMetrics:
     test_mae: float
 
 
+def make_estimator() -> XGBRegressor:
+    """Canonical XGBoost hyperparameters, shared by training and backtesting."""
+    return XGBRegressor(
+        n_estimators=200,
+        max_depth=4,
+        learning_rate=0.05,
+        subsample=0.8,
+        random_state=42,
+        n_jobs=-1,
+    )
+
+
 class XGBForecastModel:
+    """Forecasts a target level `horizon` months ahead.
+
+    Trees cannot predict beyond the range they were trained on, so a trending level such as
+    CPI is modelled as its change from the current value, which is then added back.
+    """
+
     def __init__(self, target: str, horizon: int) -> None:
         self.target = target
         self.horizon = horizon
         self._model: XGBRegressor | None = None
+        # Actual minus predicted, each from a model fitted only on data known at the time.
+        self.oos_errors: np.ndarray[Any, Any] = np.array([])
+
+    def _fit_estimator(self, X: pd.DataFrame, y: pd.Series) -> XGBRegressor:
+        origin = pd.DatetimeIndex(X.index)
+        target_month = origin + pd.DateOffset(months=self.horizon)
+        start, end = (pd.Timestamp(d) for d in COVID_SHOCK)
+        keep = ~(
+            ((origin >= start) & (origin <= end))
+            | ((target_month >= start) & (target_month <= end))
+        )
+        return make_estimator().fit(X[keep], (y - X[self.target])[keep])
+
+    def _predict_levels(self, model: XGBRegressor, X: pd.DataFrame) -> np.ndarray[Any, Any]:
+        levels: np.ndarray[Any, Any] = X[self.target].to_numpy(dtype=float) + model.predict(X)
+        return levels
 
     def fit(self, X: pd.DataFrame, y: pd.Series) -> ModelMetrics:
+        """X and y must be consecutive months; y holds the target level `horizon` ahead."""
         split = int(len(X) * 0.8)
-        X_train, X_test = X.iloc[:split], X.iloc[split:]
-        y_train, y_test = y.iloc[:split], y.iloc[split:]
+        # The last training target must already be observed at the first test origin.
+        train_end = split - self.horizon + 1
+        X_train, X_test = X.iloc[:train_end], X.iloc[split:]
+        y_train, y_test = y.iloc[:train_end], y.iloc[split:]
 
-        self._model = XGBRegressor(
-            n_estimators=200,
-            max_depth=4,
-            learning_rate=0.05,
-            subsample=0.8,
-            random_state=42,
-            n_jobs=-1,
-        )
-        self._model.fit(X_train, y_train, eval_set=[(X_test, y_test)], verbose=False)
+        holdout = self._fit_estimator(X_train, y_train)
+        train_pred = self._predict_levels(holdout, X_train)
+        test_pred = self._predict_levels(holdout, X_test)
 
-        train_pred = self._model.predict(X_train)
-        test_pred = self._model.predict(X_test)
+        self.oos_errors = self._walk_forward_errors(X, y)
+        self._model = self._fit_estimator(X, y)
 
         return ModelMetrics(
             target=self.target,
@@ -58,10 +94,19 @@ class XGBForecastModel:
             test_mae=float(mean_absolute_error(y_test, test_pred)),
         )
 
+    def _walk_forward_errors(self, X: pd.DataFrame, y: pd.Series) -> np.ndarray[Any, Any]:
+        errors: list[float] = []
+        for origin in range(max(len(X) // 2, 10), len(X)):
+            known = origin - self.horizon + 1
+            model = self._fit_estimator(X.iloc[:known], y.iloc[:known])
+            pred = self._predict_levels(model, X.iloc[[origin]])[0]
+            errors.append(float(y.iloc[origin]) - float(pred))
+        return np.array(errors)
+
     def predict(self, X: pd.DataFrame) -> float:
         if self._model is None:
             raise RuntimeError("Call fit() before predict()")
-        return float(self._model.predict(X.iloc[[-1]])[0])
+        return float(self._predict_levels(self._model, X.iloc[[-1]])[0])
 
     def shap_values(self, X: pd.DataFrame) -> np.ndarray[Any, Any]:
         if self._model is None:

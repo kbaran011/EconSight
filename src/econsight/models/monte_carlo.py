@@ -16,46 +16,39 @@ class SimulationResult:
     scenarios: dict[str, dict[str, float]]
 
 
+def scenarios_for(
+    bands: dict[tuple[str, int], dict[str, float]], horizon: int
+) -> dict[str, dict[str, float]]:
+    picks = {
+        "base": {t: "p50" for t in TARGETS},
+        "upside": {"cpi": "p10", "unemployment_rate": "p10", "overnight_rate": "p90"},
+        "downside": {"cpi": "p90", "unemployment_rate": "p90", "overnight_rate": "p10"},
+    }
+    return {
+        name: {t: bands[(t, horizon)][pct] for t, pct in by_target.items()}
+        for name, by_target in picks.items()
+    }
+
+
 def simulate(
     models: dict[tuple[str, int], XGBForecastModel],
     X: pd.DataFrame,
     n_sims: int = 1000,
 ) -> SimulationResult:
+    """Bands from resampling each model's out-of-sample errors around its point forecast."""
     rng = np.random.default_rng(42)
     bands: dict[tuple[str, int], dict[str, float]] = {}
 
     for target in TARGETS:
         for h in HORIZONS:
             model = models[(target, h)]
-            point = model.predict(X)
-            # Compute in-sample predictions to derive residuals
-            in_sample = np.array([
-                float(model._model.predict(X.iloc[[i]])[0])  # type: ignore[union-attr]
-                for i in range(len(X))
-            ])
-            residuals = in_sample - in_sample.mean()
-            if len(residuals) == 0:
-                residuals = np.array([0.0])
-            sampled = rng.choice(residuals, size=n_sims, replace=True)
-            paths = point + sampled
+            if len(model.oos_errors) == 0:
+                raise RuntimeError(f"No out-of-sample errors for {target} h={h}")
+            paths = model.predict(X) + rng.choice(model.oos_errors, size=n_sims, replace=True)
             bands[(target, h)] = {
                 "p10": float(np.percentile(paths, 10)),
                 "p50": float(np.percentile(paths, 50)),
                 "p90": float(np.percentile(paths, 90)),
             }
 
-    scenarios: dict[str, dict[str, float]] = {
-        "base": {t: bands[(t, 3)]["p50"] for t in TARGETS},
-        "upside": {
-            "cpi":               bands[("cpi", 3)]["p10"],
-            "unemployment_rate": bands[("unemployment_rate", 3)]["p10"],
-            "overnight_rate":    bands[("overnight_rate", 3)]["p90"],
-        },
-        "downside": {
-            "cpi":               bands[("cpi", 3)]["p90"],
-            "unemployment_rate": bands[("unemployment_rate", 3)]["p90"],
-            "overnight_rate":    bands[("overnight_rate", 3)]["p10"],
-        },
-    }
-
-    return SimulationResult(bands=bands, scenarios=scenarios)
+    return SimulationResult(bands=bands, scenarios=scenarios_for(bands, horizon=3))
