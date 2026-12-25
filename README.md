@@ -41,7 +41,7 @@ src/econsight/
 frontend/           # React + TypeScript SPA (Dashboard, Indicators, Forecasts, Ask, Report)
 sql/                # database bootstrap
 powerbi/            # BI tool connection guide
-notebooks/          # analysis notebook (also the RAG corpus)
+notebooks/          # analysis notebook
 tests/              # 69-test pytest suite, run in CI on every push
 ```
 
@@ -59,7 +59,7 @@ Open **http://localhost**. Data fetches and models train in the background (~3�
 
 - **Composite health score** — 8 z-scored indicators, each with a fixed good/bad direction, averaged to a monthly 0–10 index where 5 is the historical average
 - **1- and 3-month forecasts** — XGBoost point estimates with P10/P90 bands simulated from out-of-sample errors and upside/downside scenarios
-- **RAG Q&A** — routes natural language questions to either live SQL queries or semantic search over the analysis notebook
+- **RAG Q&A** — routes natural language questions to either live SQL queries or semantic search over the methodology notes plus the latest data
 - **PDF report** — one-click executive brief via WeasyPrint
 - **69 tests** — pytest suite covering clients, loader, and API; full CI on every push
 

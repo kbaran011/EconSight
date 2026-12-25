@@ -6,8 +6,15 @@ import string
 import psycopg
 
 from econsight.config import get_logger
+from econsight.rag.snapshot import Snapshot, live_snapshot
 
 logger = get_logger(__name__)
+
+_OUTLOOK_SERIES = {
+    "cpi_yoy": "Inflation",
+    "unemployment_rate": "The unemployment rate",
+    "overnight_rate": "The Bank of Canada overnight rate",
+}
 
 _BRIEF_CSS_TMPL = string.Template("""
 body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; margin: 40px; color: #1a1a2e; }
@@ -50,6 +57,11 @@ def _render_brief_html(
         f"<td>{x1:.3f}</td><td>{x3:.3f}</td></tr>"
         for name, v1, v3, x1, x3 in forecasts
     )
+    outlook_section = (
+        f'<h2>Economic Outlook</h2>\n<div class="outlook">{outlook_paragraph}</div>'
+        if outlook_paragraph
+        else ""
+    )
     css = _BRIEF_CSS_TMPL.substitute(score_color=_score_color(latest_score))
     return f"""<!DOCTYPE html>
 <html>
@@ -73,40 +85,40 @@ def _render_brief_html(
 <tr><th>Target</th><th>VAR 1M</th><th>VAR 3M</th><th>XGB 1M</th><th>XGB 3M</th></tr>
 {forecast_rows}
 </table>
-
-<h2>Economic Outlook</h2>
-<div class="outlook">{outlook_paragraph}</div>
+{outlook_section}
 </body>
 </html>"""
 
 
-async def _build_outlook(
-    score: float, forecasts: list[tuple[str, float, float, float, float]]
-) -> str:
-    try:
-        from anthropic import AsyncAnthropic
-        client = AsyncAnthropic()
-        fc_text = "; ".join(
-            f"{name}: {x1:.2f} (1M), {x3:.2f} (3M)"
-            for name, _, _, x1, x3 in forecasts
-        )
-        prompt = (
-            f"Write a 2-sentence plain-language economic outlook for Canadian SMEs. "
-            f"Health score: {score:.1f}/10 (5 is the historical average). Forecasts: {fc_text}."
-        )
-        r = await client.messages.create(
-            model="claude-sonnet-4-6",
-            max_tokens=150,
-            messages=[{"role": "user", "content": prompt}],
-        )
-        block = r.content[0]
-        from anthropic.types import TextBlock
-        return block.text if isinstance(block, TextBlock) else str(block)
-    except Exception:
-        return (
-            "The economic outlook remains mixed, with moderate inflationary pressure "
-            "and stable labour market conditions."
-        )
+def _build_outlook(snapshot: Snapshot) -> str:
+    """Fixed wording filled from the data. An LLM version sometimes reversed a trend."""
+    sentences = []
+    for key, name in _OUTLOOK_SERIES.items():
+        points = dict(snapshot.series.get(key, []))
+        if not points:
+            continue
+        month = max(points)
+        now = round(points[month], 2)
+        text = f"{name} was {now:.2f}% in {month:%B %Y}"
+        before = points.get(month.replace(year=month.year - 1))
+        if before is not None:
+            before = round(before, 2)
+            if now == before:
+                text += ", unchanged from a year earlier"
+            else:
+                text += f", {'up' if now > before else 'down'} from {before:.2f}% a year earlier"
+        sentences.append(text + ".")
+        ahead = [
+            f for f in snapshot.forecasts
+            if f.series == key and f.model == "xgboost" and f.month > month and f.p10 is not None
+        ]
+        if ahead:
+            f = max(ahead, key=lambda f: f.month)
+            sentences.append(
+                f"XGBoost puts it at {f.point:.2f}% in {f.month:%B %Y}, "
+                f"with a P10\u2013P90 range of {f.p10:.2f}% to {f.p90:.2f}%."
+            )
+    return " ".join(sentences)
 
 
 async def generate_brief(conn: psycopg.AsyncConnection) -> bytes:
@@ -169,7 +181,7 @@ async def generate_brief(conn: psycopg.AsyncConnection) -> bytes:
         for t in ["cpi", "unemployment_rate", "overnight_rate"]
     ]
 
-    outlook = await _build_outlook(latest_score, fc_table)
+    outlook = _build_outlook(await live_snapshot(conn))
     html = _render_brief_html(month_label, latest_score, delta, risk_list, fc_table, outlook)
 
     def _render_pdf() -> bytes:

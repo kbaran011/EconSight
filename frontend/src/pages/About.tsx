@@ -29,7 +29,7 @@ const CAPABILITIES = [
   },
   {
     title: 'RAG Q&A',
-    desc: 'Natural language questions are routed to either live SQL queries or semantic search over the analysis notebook — powered by GPT-OSS 120B via Groq.',
+    desc: 'Natural language questions are routed to either live SQL queries or semantic search over the methodology notes plus the latest data — powered by GPT-OSS 120B via Groq.',
   },
 ]
 
