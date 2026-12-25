@@ -58,7 +58,7 @@ Open **http://localhost**. Data fetches and models train in the background (~3�
 ## Key Features
 
 - **Composite health score** — 10 z-score normalised indicators averaged to a 0–10 index, updated monthly
-- **12-month forecasts** — XGBoost point estimates with P10/P90 Monte Carlo bands and upside/downside scenarios
+- **1- and 3-month forecasts** — XGBoost point estimates with P10/P90 bands simulated from out-of-sample errors and upside/downside scenarios
 - **RAG Q&A** — routes natural language questions to either live SQL queries or semantic search over the analysis notebook
 - **PDF report** — one-click executive brief via WeasyPrint
 - **69 tests** — pytest suite covering clients, loader, and API; full CI on every push
