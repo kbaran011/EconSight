@@ -11,7 +11,7 @@ from psycopg.types.json import Jsonb
 from econsight.config import configure_logging, get_logger
 from econsight.db.connection import PROJECT_ROOT, db_connection
 from econsight.models.composite import CompositeScorer
-from econsight.models.features import build_feature_matrix, load_mart, load_monthly
+from econsight.models.features import build_feature_matrix, load_monthly
 from econsight.models.monte_carlo import SimulationResult, scenarios_for, simulate
 from econsight.models.var_model import VARModel
 from econsight.models.xgb_model import HORIZONS, TARGETS, XGBForecastModel
@@ -40,13 +40,9 @@ _FORECAST_UPSERT = """
         created_at        = now()
 """
 
-_HEALTH_UPSERT = """
+_HEALTH_INSERT = """
     INSERT INTO marts.economic_health_score (period_date, score, component_scores)
     VALUES (%s, %s, %s)
-    ON CONFLICT (period_date) DO UPDATE SET
-        score            = EXCLUDED.score,
-        component_scores = EXCLUDED.component_scores,
-        updated_at       = now()
 """
 
 
@@ -84,7 +80,7 @@ async def upsert_forecasts(
         await cur.executemany(_FORECAST_UPSERT, rows)
 
 
-async def upsert_health_scores(
+async def replace_health_scores(
     conn: psycopg.AsyncConnection[Any],
     scores: pd.DataFrame,
 ) -> None:
@@ -93,7 +89,10 @@ async def upsert_health_scores(
         for idx, row in scores.iterrows()
     ]
     async with conn.cursor() as cur:
-        await cur.executemany(_HEALTH_UPSERT, rows)
+        # Averages move as data arrives, so the whole history is rescored on every run.
+        # Replacing it keeps scores from different runs or methods from mixing.
+        await cur.execute("DELETE FROM marts.economic_health_score")
+        await cur.executemany(_HEALTH_INSERT, rows)
 
 
 async def run_models() -> None:
@@ -102,7 +101,6 @@ async def run_models() -> None:
     log.info("phase2.start")
 
     async with db_connection() as conn:
-        df_quarterly = await load_mart(conn)
         df_monthly = await load_monthly(conn)
         X = build_feature_matrix(df_monthly)
         # Every model forecasts from the same origin: the last month with complete inputs.
@@ -134,14 +132,14 @@ async def run_models() -> None:
 
         # Composite score
         scorer = CompositeScorer()
-        scorer.fit(df_quarterly)
-        scores = scorer.score(df_quarterly)
+        scorer.fit(df_monthly)
+        scores = scorer.score(df_monthly)
         log.info("composite.done",
                  latest_score=round(float(scores["score"].iloc[-1]), 1))
 
         # Persist to DB
         await upsert_forecasts(conn, var_forecasts, xgb_models, X, sim)
-        await upsert_health_scores(conn, scores)
+        await replace_health_scores(conn, scores)
         await conn.commit()
         log.info("db.persisted")
 

@@ -24,8 +24,14 @@ Available tables (SELECT only, marts schema):
 - marts.model_forecasts: period_date, target, horizon_months, model_type, point_forecast,
   p10, p50, p90, scenario_base, scenario_upside, scenario_downside, created_at
   (period_date is the month being forecast; horizon_months is 1 or 3; model_type is 'var' or
-  'xgboost'; older forecasts are kept, so use the greatest period_date for the current one)
+  'xgboost'; older forecasts are kept, so use the greatest period_date for the current one;
+  target is 'cpi', 'unemployment_rate' or 'overnight_rate'; if the question names no model,
+  return both and include model_type)
+Forecast months lie in the future and have no indicator row yet, so never join model_forecasts
+to the indicators table on period_date. Prefer querying a single table.
 - marts.economic_health_score: period_date, score, component_scores, updated_at
+  (score runs from 0 to 10, 5 is the historical average, higher is healthier)
+cpi is an index level (2002 = 100). Inflation means cpi_yoy, the yearly percent change.
 Indicators are published on different schedules, so recent rows contain NULLs. For the latest
 value of an indicator, filter on that column IS NOT NULL (not on data_complete) and include
 period_date in the result.
