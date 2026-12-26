@@ -12,8 +12,12 @@ from econsight.rag.snapshot import live_snapshot
 
 logger = get_logger(__name__)
 
-_client = AsyncGroq(api_key=settings.groq_api_key)
-_MODEL = "openai/gpt-oss-120b"
+# No SDK retries: a rate-limited call should move to the next model, not wait.
+_client = AsyncGroq(api_key=settings.groq_api_key, max_retries=0)
+# Groq counts each model's daily allowance separately. The small model handles sorting and
+# SQL well, but described trends backwards in explanations, so it never writes those.
+_LARGE = "openai/gpt-oss-120b"
+_SMALL = "openai/gpt-oss-20b"
 # Reasoning tokens count toward this limit, so a tight cap yields an empty reply.
 _MAX_COMPLETION_TOKENS = 2048
 
@@ -48,6 +52,10 @@ def _is_safe_sql(query: str) -> bool:
     return not bool(_DANGEROUS.search(query))
 
 
+class _UnsavedResponse(RAGResponse):
+    """A reply not worth reusing, such as an error message."""
+
+
 class RAGUnavailableError(Exception):
     """The language model could not produce a reply."""
 
@@ -58,25 +66,53 @@ def _clean_sql(reply: str) -> str:
     return sql.removesuffix(";").rstrip()
 
 
-async def _complete(system: str, user: str) -> str:
-    try:
-        response = await _client.chat.completions.create(
-            model=_MODEL,
-            max_completion_tokens=_MAX_COMPLETION_TOKENS,
-            reasoning_effort="low",
-            messages=[
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
-        )
-    except GroqError as exc:
-        logger.error("rag.llm_failed", model=_MODEL, error=str(exc))
-        raise RAGUnavailableError from exc
-    text = (response.choices[0].message.content or "").strip()
-    if not text:
-        logger.error("rag.llm_empty_reply", model=_MODEL)
-        raise RAGUnavailableError
-    return text
+async def _complete(system: str, user: str, models: tuple[str, ...]) -> str:
+    """Reply from the first model that can give one."""
+    for model in models:
+        try:
+            response = await _client.chat.completions.create(
+                model=model,
+                max_completion_tokens=_MAX_COMPLETION_TOKENS,
+                reasoning_effort="low",
+                messages=[
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ],
+            )
+        except GroqError as exc:
+            logger.error("rag.llm_failed", model=model, error=str(exc))
+            continue
+        text = (response.choices[0].message.content or "").strip()
+        if text:
+            return text
+        logger.error("rag.llm_empty_reply", model=model)
+    raise RAGUnavailableError
+
+
+_YEAR = re.compile(r"\b(19|20)\d\d\b")
+_EXPLAIN = re.compile(
+    r"^(why|explain|describe|how (has|have|does|do|did|accurate|reliable))\b"
+    r"|^what (does|do)\b.*\b(mean|indicate|measure|show)\b"
+    r"|\btrend",
+    re.IGNORECASE,
+)
+_LOOKUP = re.compile(
+    r"^(what|when|which)\b.*\b((19|20)\d\d|latest|highest|lowest|average)\b", re.IGNORECASE
+)
+_NEEDS_REASONING = re.compile(
+    r"\b(why|how|cause[sd]?|reasons?|affect(s|ed)?|impact|mean(s|ing)?|explain)\b", re.IGNORECASE
+)
+
+
+def _route(question: str) -> str | None:
+    """Sort obvious questions without spending a model request; None if unsure."""
+    q = question.strip()
+    if _EXPLAIN.search(q):
+        # Explanations only see about a year of figures, so a named year needs a closer look.
+        return None if _YEAR.search(q) else "narrative"
+    if _LOOKUP.search(q) and not _NEEDS_REASONING.search(q):
+        return "sql"
+    return None
 
 
 async def _classify(question: str) -> str:
@@ -86,6 +122,7 @@ async def _classify(question: str) -> str:
         "analysis, explanation, or insight. "
         "Reply with only the word 'sql' or 'narrative'.",
         question,
+        (_SMALL, _LARGE),
     )
     return reply.lower()
 
@@ -96,11 +133,12 @@ async def _sql_answer(question: str) -> RAGResponse:
         f"Use only these tables:\n{_SCHEMA_CONTEXT}\n"
         "Reply with only the SQL query, no explanation, no markdown.",
         question,
+        (_LARGE, _SMALL),
     )
     sql = _clean_sql(reply)
 
     if not _is_safe_sql(sql):
-        return RAGResponse(
+        return _UnsavedResponse(
             answer="I can only run read-only SELECT queries on the marts tables.",
             sources=["database"],
             query_type="sql",
@@ -121,7 +159,11 @@ async def _sql_answer(question: str) -> RAGResponse:
             answer = f"{header}\n{'---' * len(cols)}\n{body}"
     except Exception as exc:
         logger.error("rag.sql_failed", sql=sql, error=str(exc))
-        answer = "That query could not be run. Try rephrasing the question."
+        return _UnsavedResponse(
+            answer="That query could not be run. Try rephrasing the question.",
+            sources=["database"],
+            query_type="sql",
+        )
 
     return RAGResponse(answer=answer, sources=["database"], query_type="sql")
 
@@ -129,7 +171,7 @@ async def _sql_answer(question: str) -> RAGResponse:
 async def _narrative_answer(question: str) -> RAGResponse:
     chunks = await retrieve(question)
     if not chunks:
-        return RAGResponse(
+        return _UnsavedResponse(
             answer=(
                 "The methodology notes are still loading. "
                 "Please try again in a minute."
@@ -139,10 +181,12 @@ async def _narrative_answer(question: str) -> RAGResponse:
         )
     context = "\n\n".join(f"[{c['title']}]\n{c['text']}" for c in chunks)
     sources = [c["title"] for c in chunks]
+    has_figures = False
     try:
         async with db_connection_readonly() as conn:
             context += f"\n\n[Latest data]\n{(await live_snapshot(conn)).as_text()}"
         sources.append("database")
+        has_figures = True
     except Exception as exc:
         # Explanations still work without figures.
         logger.error("rag.snapshot_failed", error=str(exc))
@@ -151,17 +195,55 @@ async def _narrative_answer(question: str) -> RAGResponse:
         "Take every figure from [Latest data] and name its month. If the context does not "
         "answer the question, say so. Never calculate new figures or guess causes. No markdown.",
         f"Context:\n{context}\n\nQuestion: {question}",
+        (_LARGE,),
     )
-    return RAGResponse(
-        answer=answer_text,
-        sources=sources,
-        query_type="narrative",
-    )
+    response_type = RAGResponse if has_figures else _UnsavedResponse
+    return response_type(answer=answer_text, sources=sources, query_type="narrative")
+
+
+# The date is included because questions such as "last month" depend on it.
+_DATA_VERSION_SQL = """
+    SELECT CURRENT_DATE,
+           (SELECT max(updated_at) FROM marts.mart_monthly_macro_indicators),
+           (SELECT max(updated_at) FROM marts.economic_health_score),
+           (SELECT max(created_at) FROM marts.model_forecasts)
+"""
+_CACHE_SIZE = 200
+_cache: dict[str, RAGResponse] = {}
+_cache_version: object = None
+
+
+async def _data_version() -> object:
+    """Changes whenever the data does; None if it cannot be read."""
+    try:
+        async with db_connection_readonly() as conn:
+            return await (await conn.execute(_DATA_VERSION_SQL)).fetchone()
+    except Exception as exc:
+        logger.error("rag.data_version_failed", error=str(exc))
+        return None
 
 
 async def answer(question: str) -> RAGResponse:
-    query_type = await _classify(question)
+    global _cache_version
+    version = await _data_version()
+    if version != _cache_version:
+        _cache.clear()
+        _cache_version = version
+
+    key = " ".join(question.lower().split()).rstrip("?!. ")
+    if version is not None and key in _cache:
+        logger.info("rag.cache_hit", question=question[:80])
+        return _cache[key]
+
+    query_type = _route(question) or await _classify(question)
     logger.info("rag.query", question=question[:80], type=query_type)
-    if query_type == "sql":
-        return await _sql_answer(question)
-    return await _narrative_answer(question)
+    handler = _sql_answer if query_type == "sql" else _narrative_answer
+    response = await handler(question)
+
+    # Skip saving if the data changed while the answer was being written.
+    reusable = version is not None and version == _cache_version
+    if reusable and not isinstance(response, _UnsavedResponse):
+        if len(_cache) >= _CACHE_SIZE:
+            _cache.pop(next(iter(_cache)))  # oldest first
+        _cache[key] = response
+    return response
