@@ -93,7 +93,7 @@ async def test_sql_with_trailing_semicolon_is_executed():
     db, cur = _readonly_db([(6.6,)], ["unemployment_rate"])
     query = "SELECT unemployment_rate FROM marts.mart_monthly_macro_indicators LIMIT 1"
     with (
-        patch("econsight.rag.query_engine._client", _groq("sql", f"```sql\n{query};\n```")),
+        patch("econsight.rag.query_engine._client", _groq(f"```sql\n{query};\n```")),
         patch("econsight.rag.query_engine.db_connection_readonly", db),
     ):
         r = await _post()
@@ -106,7 +106,7 @@ async def test_sql_with_trailing_semicolon_is_executed():
 async def test_stacked_statements_are_still_rejected():
     db, cur = _readonly_db([], [])
     with (
-        patch("econsight.rag.query_engine._client", _groq("sql", "SELECT 1; SELECT 2;")),
+        patch("econsight.rag.query_engine._client", _groq("SELECT 1; SELECT 2;")),
         patch("econsight.rag.query_engine.db_connection_readonly", db),
     ):
         r = await _post()
@@ -122,7 +122,7 @@ async def test_every_groq_call_leaves_room_for_reasoning():
         patch("econsight.rag.query_engine._client", client),
         patch("econsight.rag.query_engine.db_connection_readonly", db),
     ):
-        await _post()
+        await _post("Unemployment rate now?")
 
     calls = client.chat.completions.create.await_args_list
     assert len(calls) == 2
@@ -147,7 +147,7 @@ async def test_groq_failure_returns_503_without_leaking_details():
 
 
 async def test_empty_model_reply_returns_503():
-    with patch("econsight.rag.query_engine._client", _groq("")):
+    with patch("econsight.rag.query_engine._client", _groq("", "")):
         r = await _post()
 
     assert r.status_code == 503
