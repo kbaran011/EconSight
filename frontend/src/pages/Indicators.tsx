@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchIndicators } from '../api/client'
 import type { IndicatorRow } from '../api/client'
+import { formatNumber, formatValue } from '../lib/format'
 import { Skeleton } from '../components/ui/skeleton'
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, ReferenceLine,
@@ -13,7 +14,6 @@ const SERIES: { key: keyof IndicatorRow; label: string; unit: string; color: str
   { key: 'cpi',               label: 'CPI Index',          unit: '',   color: '#1a7a55' },
   { key: 'unemployment_rate', label: 'Unemployment Rate',  unit: '%',  color: '#1a7a55' },
   { key: 'ippi',              label: 'IPPI',               unit: '',   color: '#1a7a55' },
-  { key: 'retail_trade',      label: 'Retail Trade',       unit: '$M', color: '#1a7a55' },
   { key: 'overnight_rate',    label: 'Overnight Rate',     unit: '%',  color: '#1a7a55' },
   { key: 'cadusd',            label: 'CAD / USD',          unit: '',   color: '#1a7a55' },
   { key: 'bond_10yr',         label: '10-yr Bond Yield',   unit: '%',  color: '#1a7a55' },
@@ -27,7 +27,7 @@ const CustomTooltip = ({ active, payload, label, unit }: TooltipProps) => {
   return (
     <div className="bg-white border border-[var(--border)] rounded-lg shadow-sm px-3 py-2 text-left">
       <p className="text-[11px] text-[var(--text-muted)] mb-1">{label}</p>
-      <p className="font-serif font-bold text-[var(--text-primary)]">{payload[0].value}{unit}</p>
+      <p className="font-serif font-bold text-[var(--text-primary)]">{formatValue(payload[0].value, unit)}</p>
     </div>
   )
 }
@@ -42,11 +42,11 @@ export default function Indicators() {
     value: row[selectedKey] != null ? +(row[selectedKey] as number).toFixed(4) : null,
   })).filter(d => d.value != null)
 
-  const latest = data?.at(-1)
-  const prev   = data?.at(-2)
-  const latestVal = latest?.[selectedKey] as number | null
-  const prevVal   = prev?.[selectedKey] as number | null
-  const change    = latestVal != null && prevVal != null ? latestVal - prevVal : null
+  // Series are published on different schedules, so use the latest readings that exist.
+  const latest    = chartData?.at(-1)
+  const previous  = chartData?.at(-2)
+  const latestVal = latest?.value
+  const change    = latestVal != null && previous?.value != null ? latestVal - previous.value : null
 
   return (
     <div className="space-y-6">
@@ -83,17 +83,18 @@ export default function Indicators() {
             <p className="section-label">{series.label}</p>
             {latestVal != null && (
               <p className="text-3xl font-semibold text-slate-900">
-                {latestVal.toFixed(2)}{series.unit}
+                {formatValue(latestVal, series.unit)}
+                <span className="ml-2 text-[12px] font-normal text-[var(--text-muted)]">{latest?.date}</span>
               </p>
             )}
             {change != null && (
-              <p className={`text-[12px] font-medium mt-0.5 ${change > 0 ? 'text-emerald-600' : change < 0 ? 'text-red-500' : 'text-slate-400'}`}>
-                {change > 0 ? '▲' : change < 0 ? '▼' : '–'} {Math.abs(change).toFixed(2)}{series.unit} month-over-month
+              <p className="text-[12px] font-medium mt-0.5 text-[var(--text-muted)]">
+                {change > 0 ? '▲' : change < 0 ? '▼' : '–'} {formatValue(Math.abs(change), series.unit)} since {previous?.date}
               </p>
             )}
           </div>
           <span className="text-[11px] font-medium text-slate-400 bg-slate-50 border border-slate-200 rounded px-2 py-1">
-            {data?.length ?? 0} periods
+            {chartData?.length ?? 0} readings
           </span>
         </div>
 
@@ -101,10 +102,10 @@ export default function Indicators() {
           <p className="text-red-500 text-sm">Failed to load data</p>
         ) : (
           <ResponsiveContainer width="100%" height={220}>
-            <LineChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
+            <LineChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--surface-2)" />
-              <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--text-xmuted)', fontFamily: 'DM Mono, monospace' }} interval={5} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 10, fill: 'var(--text-xmuted)', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} />
+              <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--text-xmuted)', fontFamily: 'DM Mono, monospace' }} minTickGap={40} axisLine={false} tickLine={false} />
+              <YAxis domain={['auto', 'auto']} width={72} tickFormatter={formatNumber} tick={{ fontSize: 10, fill: 'var(--text-xmuted)', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} />
               {selectedKey === 'yield_spread' && <ReferenceLine y={0} stroke="#e2e8f0" strokeDasharray="4 2" />}
               <Tooltip content={<CustomTooltip unit={series.unit} />} />
               <Line type="monotone" dataKey="value" stroke={series.color} strokeWidth={2} dot={false} />
@@ -130,10 +131,10 @@ export default function Indicators() {
               <tbody>
                 {[...data].reverse().slice(0, 24).map((row, i) => (
                   <tr key={row.period_date} className={`hover:bg-[var(--surface-2)] transition-colors ${i % 2 === 0 ? '' : 'bg-[var(--surface-2)]/40'}`}>
-                    <td className="table-td font-medium text-[var(--text-primary)]">{row.period_date.slice(0, 7)}</td>
+                    <td className="table-td whitespace-nowrap font-medium text-[var(--text-primary)]">{row.period_date.slice(0, 7)}</td>
                     {SERIES.map(s => (
                       <td key={s.key} className="table-td">
-                        {row[s.key] != null ? `${(+(row[s.key] as number)).toFixed(2)}${s.unit}` : <span className="text-[var(--text-xmuted)]">—</span>}
+                        {row[s.key] != null ? formatValue(row[s.key] as number, s.unit) : <span className="text-[var(--text-xmuted)]">—</span>}
                       </td>
                     ))}
                   </tr>

@@ -71,6 +71,8 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     auto_seed: bool = False
     auto_seed_models: bool = True
+    # Refetch data and rerun the models weekly from inside the API process.
+    auto_refresh: bool = False
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 

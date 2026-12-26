@@ -38,7 +38,7 @@ async def test_explanations_receive_methodology_and_live_data() -> None:
         response = await _narrative_answer("What does the score mean?")
     prompt = complete.await_args.args[1]
     assert "Average of eight indicators." in prompt
-    assert "2026-11: 6.40" in prompt
+    assert "6.40 in November 2026" in prompt
     assert response.sources == ["Economic health score", "database"]
 
 
@@ -68,7 +68,7 @@ async def test_snapshot_skips_gaps_and_states_cpi_forecasts_as_inflation() -> No
     conn = MagicMock()
     results = [
         [(date(2026, 11, 1), None, 6.4, 2.5, 3.4, 0.9, 0.7)],
-        [(date(2026, 11, 1), 5.16)],
+        [(date(2026, 11, 1), 5.16, {"bond_10yr": -1.37})],
         [("cpi", "xgboost", date(2027, 2, 1), 171.7, 168.3, 173.4, 170.0)],
     ]
     conn.execute = AsyncMock(
@@ -77,8 +77,8 @@ async def test_snapshot_skips_gaps_and_states_cpi_forecasts_as_inflation() -> No
     snapshot = await live_snapshot(conn)
     text = snapshot.as_text()
     assert snapshot.series["cpi_yoy"] == []
-    assert "Unemployment rate, %: 2026-11: 6.40" in text
-    assert "CPI inflation, yearly %, for 2027-02: 1.00 (range -1.00 to 2.00)" in text
+    assert "Unemployment rate, %: 6.40 in November 2026" in text
+    assert "CPI inflation, yearly %, for February 2027: 1.00 (range -1.00 to 2.00)" in text
 
 
 def test_outlook_states_direction_and_furthest_forecast() -> None:

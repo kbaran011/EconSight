@@ -4,14 +4,14 @@ import { downloadReport } from '../api/client'
 const SECTIONS = [
   {
     title: 'Executive Brief',
-    description: 'One-page client-ready summary covering the composite health score, key indicator readings, and top economic risks — formatted for C-suite delivery.',
+    description: 'One-page summary built from the latest data: health score, the weakest indicators, forecasts, and a short outlook.',
     tag: 'WeasyPrint · PDF',
     color: 'primary',
   },
   {
     title: 'Full Analysis',
-    description: 'Complete notebook output with VAR/VECM impulse responses, XGBoost SHAP charts, Monte Carlo scenario distributions, and 12-month forecasts.',
-    tag: 'nbconvert · PDF',
+    description: 'Results and charts from the analysis notebook: stationarity tests, VAR/VECM and XGBoost results, SHAP charts, and 1- and 3-month forecast ranges. A saved snapshot, so it can be older than the brief.',
+    tag: 'Notebook · PDF',
     color: 'slate',
   },
 ]

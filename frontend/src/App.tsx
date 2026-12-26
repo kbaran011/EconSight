@@ -6,6 +6,7 @@ import About from './pages/About'
 import Dashboard from './pages/Dashboard'
 import Forecasts from './pages/Forecasts'
 import Indicators from './pages/Indicators'
+import NotFound from './pages/NotFound'
 import Report from './pages/Report'
 import { fetchHealthScore, fetchStatus } from './api/client'
 
@@ -237,6 +238,7 @@ export default function App() {
               <Route path="/ask"        element={<Ask />} />
               <Route path="/report"     element={<Report />} />
               <Route path="/about"      element={<About />} />
+              <Route path="*"           element={<NotFound />} />
             </Routes>
           </main>
           <Footer />
