@@ -33,14 +33,18 @@ _OUTLOOK_SERIES = {
 }
 
 _BRIEF_CSS_TMPL = string.Template("""
-body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; margin: 40px; color: #1a1a2e; }
+@page { size: A4; margin: 1.8cm; }
+body {
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  margin: 0; color: #1a1a2e; font-size: 13px;
+}
 h1 { font-size: 28px; color: #16213e; border-bottom: 3px solid #0f3460; padding-bottom: 10px; }
-h2 { font-size: 18px; color: #0f3460; margin-top: 28px; }
-.score { font-size: 72px; font-weight: bold; color: $score_color; }
+h2 { font-size: 18px; color: #0f3460; margin-top: 20px; }
+.score { font-size: 56px; font-weight: bold; color: $score_color; }
 .delta { font-size: 18px; color: #555; }
 table { border-collapse: collapse; width: 100%; margin-top: 10px; }
-th { background: #0f3460; color: white; padding: 8px 12px; text-align: left; }
-td { padding: 7px 12px; border-bottom: 1px solid #ddd; }
+th { background: #0f3460; color: white; padding: 7px 10px; text-align: left; }
+td { padding: 6px 10px; border-bottom: 1px solid #ddd; }
 tr:nth-child(even) { background: #f8f9fa; }
 .outlook { background: #eef2ff; border-left: 4px solid #0f3460; padding: 14px; margin-top: 14px; }
 """)
@@ -98,8 +102,7 @@ def _render_brief_html(
 
 <h2>Forecast Summary</h2>
 <table>
-<tr><th>Target</th><th>VAR, 1 month</th><th>VAR, 3 months</th>
-<th>XGBoost, 1 month</th><th>XGBoost, 3 months</th></tr>
+<tr><th>Target</th><th>VAR 1 mo</th><th>VAR 3 mo</th><th>XGBoost 1 mo</th><th>XGBoost 3 mo</th></tr>
 {forecast_rows}
 </table>
 {outlook_section}
