@@ -7,6 +7,13 @@ import {
   CartesianGrid, ResponsiveContainer, Legend,
 } from 'recharts'
 
+const TARGET_LABEL: Record<string, string> = {
+  cpi:               'CPI Index',
+  unemployment_rate: 'Unemployment Rate (%)',
+  overnight_rate:    'Overnight Rate (%)',
+}
+const MODEL_LABEL: Record<string, string> = { var: 'VAR', xgboost: 'XGBoost' }
+
 interface TooltipEntry { name: string; value: number | number[] | null }
 interface TooltipProps { active?: boolean; payload?: TooltipEntry[]; label?: string }
 const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
@@ -73,7 +80,7 @@ export default function Forecasts() {
                     : 'bg-[var(--surface-2)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--border-strong)]'
                 }`}
               >
-                {t}
+                {TARGET_LABEL[t] ?? t}
               </button>
             )
           })}
@@ -100,7 +107,7 @@ export default function Forecasts() {
       {/* Chart */}
       <div className="ed-card p-6">
         <div className="flex items-start justify-between gap-4 mb-2">
-          <p className="section-label mb-0">{activeTarget} — 1 and 3 Months Ahead</p>
+          <p className="section-label mb-0">{TARGET_LABEL[activeTarget] ?? activeTarget} — 1 and 3 Months Ahead</p>
         </div>
         {isLoading ? <Skeleton className="h-64 w-full" /> : isError ? (
           <p className="text-red-500 text-sm">Failed to load forecasts</p>
@@ -108,10 +115,10 @@ export default function Forecasts() {
           <p className="text-[var(--text-muted)] text-sm">No forecast data available</p>
         ) : (
           <ResponsiveContainer width="100%" height={250}>
-            <ComposedChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
+            <ComposedChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--surface-2)" />
               <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--text-xmuted)', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} />
-              <YAxis domain={['auto', 'auto']} tickFormatter={(v: number) => v.toFixed(1)} tick={{ fontSize: 10, fill: 'var(--text-xmuted)', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} />
+              <YAxis width={48} domain={['auto', 'auto']} tickFormatter={(v: number) => v.toFixed(1)} tick={{ fontSize: 10, fill: 'var(--text-xmuted)', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} />
               <Tooltip content={<CustomTooltip />} />
               <Legend iconType="plainline" iconSize={16} wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
               {hasInterval && <Area type="monotone" dataKey="Range" fill="#1a7a55" fillOpacity={0.12} stroke="none" name="P10–P90" />}
@@ -140,9 +147,9 @@ export default function Forecasts() {
               <tbody>
                 {rows.map((f, i) => (
                   <tr key={i} className={`hover:bg-[var(--surface-2)] transition-colors ${i % 2 === 0 ? '' : 'bg-[var(--surface-2)]/40'}`}>
-                    <td className="table-td font-medium text-[var(--text-primary)]">{f.period_date.slice(0, 7)}</td>
-                    <td className="table-td">{f.horizon_months}mo</td>
-                    <td className="table-td text-[var(--text-muted)]">{f.model_type}</td>
+                    <td className="table-td whitespace-nowrap font-medium text-[var(--text-primary)]">{f.period_date.slice(0, 7)}</td>
+                    <td className="table-td">{f.horizon_months} mo</td>
+                    <td className="table-td text-[var(--text-muted)]">{MODEL_LABEL[f.model_type] ?? f.model_type}</td>
                     <td className="table-td font-medium">{f.point_forecast.toFixed(2)}</td>
                     <td className="table-td text-[var(--text-secondary)]">{f.p10?.toFixed(2) ?? '—'}</td>
                     <td className="table-td text-[var(--text-secondary)]">{f.p90?.toFixed(2) ?? '—'}</td>

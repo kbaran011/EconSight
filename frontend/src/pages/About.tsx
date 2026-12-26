@@ -10,7 +10,7 @@ const STACK = [
 ]
 
 const DATA_SOURCES = [
-  { name: 'Statistics Canada',        series: 'GDP, CPI, Unemployment Rate, IPPI, Retail Trade (5 series)' },
+  { name: 'Statistics Canada',        series: 'GDP, CPI, Unemployment Rate, IPPI, Retail Trade to 2022 (5 series)' },
   { name: 'Bank of Canada Valet API', series: 'Overnight Rate, CAD/USD, 10-yr Bond Yield, M2++ (4 series)' },
 ]
 
@@ -85,7 +85,7 @@ export default function About() {
           <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed">
             EconSight aggregates, models, and surfaces this data through a consulting-grade interface — giving
             decision-makers a live composite health score, 1- and 3-month forecasts with scenario bands, and a natural
-            language Q&A layer that answers questions against both live database queries and a semantic index of the full analysis.
+            language Q&A layer that answers questions from live database queries and a searchable set of methodology notes.
           </p>
         </div>
       </div>

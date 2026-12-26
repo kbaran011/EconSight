@@ -10,6 +10,22 @@ from econsight.rag.snapshot import Snapshot, live_snapshot
 
 logger = get_logger(__name__)
 
+_INDICATOR_NAMES = {
+    "gdp": "GDP growth",
+    "unemployment_rate": "Unemployment rate",
+    "cpi": "Consumer inflation (CPI)",
+    "ippi": "Producer inflation (IPPI)",
+    "overnight_rate": "Overnight rate",
+    "bond_10yr": "10-year bond yield",
+    "yield_spread": "Yield spread",
+    "cadusd": "Canadian dollar stability",
+}
+_FORECAST_NAMES = {
+    "cpi": "CPI (2002 = 100)",
+    "unemployment_rate": "Unemployment rate, %",
+    "overnight_rate": "Overnight rate, %",
+}
+
 _OUTLOOK_SERIES = {
     "cpi_yoy": "Inflation",
     "unemployment_rate": "The unemployment rate",
@@ -48,13 +64,13 @@ def _render_brief_html(
 ) -> str:
     delta_sign = "+" if score_delta >= 0 else ""
     risk_rows = "".join(
-        f"<tr><td>{name.replace('_', ' ').title()}</td>"
+        f"<tr><td>{_INDICATOR_NAMES.get(name, name)}</td>"
         f"<td>{value:+.2f}</td><td>{trend}</td></tr>"
         for name, value, trend in risk_indicators
     )
     forecast_rows = "".join(
-        f"<tr><td>{name}</td><td>{v1:.3f}</td><td>{v3:.3f}</td>"
-        f"<td>{x1:.3f}</td><td>{x3:.3f}</td></tr>"
+        f"<tr><td>{name}</td><td>{v1:.2f}</td><td>{v3:.2f}</td>"
+        f"<td>{x1:.2f}</td><td>{x3:.2f}</td></tr>"
         for name, v1, v3, x1, x3 in forecasts
     )
     outlook_section = (
@@ -82,7 +98,8 @@ def _render_brief_html(
 
 <h2>Forecast Summary</h2>
 <table>
-<tr><th>Target</th><th>VAR 1M</th><th>VAR 3M</th><th>XGB 1M</th><th>XGB 3M</th></tr>
+<tr><th>Target</th><th>VAR, 1 month</th><th>VAR, 3 months</th>
+<th>XGBoost, 1 month</th><th>XGBoost, 3 months</th></tr>
 {forecast_rows}
 </table>
 {outlook_section}
@@ -144,7 +161,7 @@ async def generate_brief(conn: psycopg.AsyncConnection) -> bytes:
     latest_score = float(score_rows[0][1]) if score_rows else 5.0
     prev_score = float(score_rows[1][1]) if len(score_rows) > 1 else latest_score
     delta = latest_score - prev_score
-    month_label = str(score_rows[0][0]) if score_rows else "N/A"
+    month_label = f"{score_rows[0][0]:%B %Y}" if score_rows else "N/A"
 
     comp_scores: dict[str, float] = {}
     if comp_row and comp_row[0]:
@@ -174,11 +191,11 @@ async def generate_brief(conn: psycopg.AsyncConnection) -> bytes:
 
     fc_table = [
         (
-            t.replace("_", " ").title(),
+            _FORECAST_NAMES[t],
             var_1m.get(t, 0.0), var_3m.get(t, 0.0),
             xgb_1m.get(t, 0.0), xgb_3m.get(t, 0.0),
         )
-        for t in ["cpi", "unemployment_rate", "overnight_rate"]
+        for t in _FORECAST_NAMES
     ]
 
     outlook = _build_outlook(await live_snapshot(conn))

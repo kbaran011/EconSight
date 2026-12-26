@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import re
+from datetime import date
+from decimal import Decimal
 
 from groq import AsyncGroq, GroqError
 
@@ -19,7 +21,8 @@ _client = AsyncGroq(api_key=settings.groq_api_key, max_retries=0)
 _LARGE = "openai/gpt-oss-120b"
 _SMALL = "openai/gpt-oss-20b"
 # Reasoning tokens count toward this limit, so a tight cap yields an empty reply.
-_MAX_COMPLETION_TOKENS = 2048
+# Groq also counts the whole allowance against the per-minute limit, so it is not set higher.
+_MAX_COMPLETION_TOKENS = 1024
 
 _SCHEMA_CONTEXT = """
 Available tables (SELECT only, marts schema):
@@ -39,7 +42,8 @@ to the indicators table on period_date. Prefer querying a single table.
 cpi is an index level (2002 = 100). Inflation means cpi_yoy, the yearly percent change.
 Indicators are published on different schedules, so recent rows contain NULLs. For the latest
 value of an indicator, filter on that column IS NOT NULL (not on data_complete) and include
-period_date in the result.
+period_date in the result. Select only the columns that answer the question, never *,
+and keep their names; alias only calculated values.
 """
 
 _DANGEROUS = re.compile(
@@ -93,7 +97,9 @@ _YEAR = re.compile(r"\b(19|20)\d\d\b")
 _EXPLAIN = re.compile(
     r"^(why|explain|describe|how (has|have|does|do|did|accurate|reliable))\b"
     r"|^what (does|do)\b.*\b(mean|indicate|measure|show)\b"
-    r"|\btrend",
+    r"|\btrend"
+    r"|\b(higher|lower|better|worse|more|less) than\b"
+    r"|^(is|are)\b.*\b(rising|falling|improving|worsening|increasing|decreasing)\b",
     re.IGNORECASE,
 )
 _LOOKUP = re.compile(
@@ -127,6 +133,51 @@ async def _classify(question: str) -> str:
     return reply.lower()
 
 
+_COLUMN_NAMES = {
+    "period_date": "Month",
+    "cpi": "CPI (2002 = 100)",
+    "cpi_yoy": "Inflation, yearly %",
+    "gdp": "GDP, $ millions",
+    "unemployment_rate": "Unemployment rate, %",
+    "overnight_rate": "Overnight rate, %",
+    "bond_10yr": "10-year bond yield, %",
+    "yield_spread": "Yield spread, percentage points",
+    "cadusd": "CAD/USD",
+    "ippi": "IPPI",
+    "m2pp": "M2++, $ millions",
+    "score": "Health score, 0-10",
+    "model_type": "Model",
+    "horizon_months": "Months ahead",
+    "point_forecast": "Forecast",
+    "p10": "P10",
+    "p50": "P50",
+    "p90": "P90",
+}
+_VALUE_NAMES = {"var": "VAR", "xgboost": "XGBoost", "cpi": "CPI (2002 = 100)"}
+
+
+def _format_value(column: str, value: object) -> str:
+    if value is None:
+        return "no data"
+    if isinstance(value, date):
+        return f"{value:%B %Y}" if column == "period_date" else f"{value:%Y-%m-%d}"
+    if isinstance(value, int | float | Decimal) and not isinstance(value, bool):
+        number = float(value)
+        digits = 4 if abs(number) < 1 else 0 if abs(number) >= 10_000 else 2
+        text = f"{number:,.{digits}f}"
+        return text.rstrip("0").rstrip(".") if "." in text else text
+    return _VALUE_NAMES.get(str(value), str(value).replace("_", " "))
+
+
+def _format_rows(columns: list[str], rows: list[tuple[object, ...]]) -> str:
+    """One 'name: value' line per column for a single row, otherwise one line per row."""
+    names = [_COLUMN_NAMES.get(c, c.replace("_", " ").capitalize()) for c in columns]
+    cells = [[_format_value(c, v) for c, v in zip(columns, row)] for row in rows]
+    if len(cells) == 1:
+        return "\n".join(f"{n}: {v}" for n, v in zip(names, cells[0]))
+    return "\n".join(" | ".join(line) for line in [names, *cells])
+
+
 async def _sql_answer(question: str) -> RAGResponse:
     reply = await _complete(
         "Generate a single read-only PostgreSQL SELECT query to answer the question. "
@@ -154,9 +205,7 @@ async def _sql_answer(question: str) -> RAGResponse:
         if not rows:
             answer = "No data found for that query."
         else:
-            header = " | ".join(cols)
-            body = "\n".join(" | ".join(str(v) for v in row) for row in rows)
-            answer = f"{header}\n{'---' * len(cols)}\n{body}"
+            answer = _format_rows(cols, rows)
     except Exception as exc:
         logger.error("rag.sql_failed", sql=sql, error=str(exc))
         return _UnsavedResponse(
@@ -192,8 +241,12 @@ async def _narrative_answer(question: str) -> RAGResponse:
         logger.error("rag.snapshot_failed", error=str(exc))
     answer_text = await _complete(
         "Answer the question in 2 to 4 plain sentences, using only the provided context. "
-        "Take every figure from [Latest data] and name its month. If the context does not "
-        "answer the question, say so. Never calculate new figures or guess causes. No markdown.",
+        "If asked what a measure means, first define it: what it combines and how to read it. "
+        "For a comparison, give both figures. "
+        "Take every current figure from [Latest data], including highs, lows and whether "
+        "something rose or fell, and name its month. If the context does not answer the "
+        "question, say that EconSight does not cover it. Never calculate new figures, guess "
+        "causes, or mention 'the context'. No markdown.",
         f"Context:\n{context}\n\nQuestion: {question}",
         (_LARGE,),
     )

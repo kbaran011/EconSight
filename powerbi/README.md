@@ -12,7 +12,7 @@ No database credentials needed. The report connects to the public API endpoints.
 
 | Query | Endpoint | Content |
 |---|---|---|
-| Indicators | `/api/export/indicators.csv` | 13 macro indicators, 36 months |
+| Indicators | `/api/export/indicators.csv` | 12 macro series, full history |
 | HealthScore | `/api/export/health-score.csv` | Composite health score history |
 | Forecasts | `/api/export/forecasts.csv` | VAR/XGBoost forecasts with P10/P90 bands |
 
@@ -20,7 +20,7 @@ No database credentials needed. The report connects to the public API endpoints.
 
 Base URL: `https://econsight-production.up.railway.app`
 
-- `GET /api/export/indicators.csv` — 36 months of 13 macro indicators (GDP, CPI, unemployment, etc.)
+- `GET /api/export/indicators.csv` — full history of 12 macro series (GDP, CPI, unemployment, etc.)
 - `GET /api/export/health-score.csv` — composite health score history
 - `GET /api/export/forecasts.csv` — VAR/XGBoost forecasts with P10/P90 scenario bands
 
