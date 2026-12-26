@@ -65,6 +65,8 @@ async def test_small_model_never_writes_explanations() -> None:
         ("How has the overnight rate affected the yield spread?", "narrative"),
         ("What does the economic health score indicate?", "narrative"),
         ("How accurate are the forecasts?", "narrative"),
+        ("Is unemployment higher or lower than a year ago?", "narrative"),
+        ("Is inflation falling?", "narrative"),
         ("What was the CPI in January 2024?", "sql"),
         ("What is the latest unemployment rate?", "sql"),
         ("When was the overnight rate highest?", "sql"),

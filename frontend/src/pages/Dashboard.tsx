@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { fetchHealthScore, fetchIndicators } from '../api/client'
 import type { IndicatorRow } from '../api/client'
+import { formatValue } from '../lib/format'
 import { Skeleton } from '../components/ui/skeleton'
 import {
   LineChart, Line, Bar, BarChart, Cell,
@@ -79,8 +80,9 @@ function ScoreGauge({ score }: { score: number }) {
 function MiniSparkline({ data, color }: { data: number[]; color: string }) {
   const points = data.map((v, i) => ({ i, v }))
   return (
-    <ResponsiveContainer width="100%" height={36}>
+    <ResponsiveContainer width="100%" height={28}>
       <LineChart data={points} margin={{ top: 2, right: 2, bottom: 2, left: 2 }}>
+        <YAxis hide domain={['dataMin', 'dataMax']} />
         <Line type="monotone" dataKey="v" stroke={color} strokeWidth={1.5} dot={false} isAnimationActive={false} />
       </LineChart>
     </ResponsiveContainer>
@@ -165,7 +167,7 @@ export default function Dashboard() {
                 <BarChart data={chartData} margin={{ top: 0, right: 4, bottom: 0, left: -16 }}>
                   <CartesianGrid vertical={false} stroke="var(--surface-2)" />
                   <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--text-xmuted)', fontFamily: 'DM Mono, monospace' }} interval={3} axisLine={false} tickLine={false} />
-                  <YAxis domain={[0, 10]} tick={{ fontSize: 10, fill: 'var(--text-xmuted)', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} />
+                  <YAxis domain={[0, 10]} ticks={[0, 5, 10]} tick={{ fontSize: 10, fill: 'var(--text-xmuted)', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} />
                   <Tooltip content={<ChartTooltip />} />
                   <Bar dataKey="score" fill="#1a7a55">
                     {chartData.map((_, i) => (
@@ -247,11 +249,11 @@ export default function Dashboard() {
                       <div className="flex items-end justify-between gap-2">
                         <div>
                           <p className="stat-value">
-                            {val.toLocaleString('en-CA', { maximumFractionDigits: 2 })}<span className="text-[14px] font-normal text-[var(--text-muted)]">{unit}</span>
+                            {formatValue(val, unit)}
                           </p>
                           {d != null && (
                             <p className={deltaClass}>
-                              {up ? '▲' : down ? '▼' : '–'} {Math.abs(d).toLocaleString('en-CA', { maximumFractionDigits: 2 })}{unit}
+                              {up ? '▲' : down ? '▼' : '–'} {formatValue(Math.abs(d), unit)}
                             </p>
                           )}
                         </div>

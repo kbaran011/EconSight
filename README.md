@@ -42,7 +42,7 @@ frontend/           # React + TypeScript SPA (Dashboard, Indicators, Forecasts, 
 sql/                # database bootstrap
 powerbi/            # BI tool connection guide
 notebooks/          # analysis notebook
-tests/              # 69-test pytest suite, run in CI on every push
+tests/              # pytest suite, run in CI on every push
 ```
 
 ## Quick Start
@@ -61,7 +61,8 @@ Open **http://localhost**. Data fetches and models train in the background (~3�
 - **1- and 3-month forecasts** — XGBoost point estimates with P10/P90 bands simulated from out-of-sample errors and upside/downside scenarios
 - **RAG Q&A** — routes natural language questions to either live SQL queries or semantic search over the methodology notes plus the latest data
 - **PDF report** — one-click executive brief via WeasyPrint
-- **69 tests** — pytest suite covering clients, loader, and API; full CI on every push
+- **Tested** — pytest suite covering clients, loader, models, Ask, and API; full CI on every push
+- **Measured Q&A accuracy** — `python -m econsight.rag.evaluate` scores Ask on 20 questions with known answers, checked against the live database
 
 ## Power BI / BI Tool Integration
 
@@ -75,7 +76,7 @@ Live data is accessible to any BI tool via public CSV endpoints — no database 
 | Tableau | Web Data Connector → paste URL |
 
 **Endpoints (no auth required):**
-- `GET /api/export/indicators.csv` — full macro mart (13 columns, 36 months)
+- `GET /api/export/indicators.csv` — full macro mart (13 columns, full history)
 - `GET /api/export/health-score.csv` — composite score history
 - `GET /api/export/forecasts.csv` — VAR/XGBoost forecasts with scenario bands
 

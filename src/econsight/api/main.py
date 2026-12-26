@@ -25,6 +25,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     import asyncio
 
     from econsight.db.connection import init_db
+    from econsight.db.refresh import refresh_forever
     from econsight.db.seed import maybe_seed_data
 
     await init_db()
@@ -35,7 +36,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Run RAG ingestion and seeding in background so /api/ping responds immediately
     asyncio.get_event_loop().create_task(_ingest_rag_background())
     await maybe_seed_data()
+    refresh_task = asyncio.create_task(refresh_forever()) if settings.auto_refresh else None
     yield
+    if refresh_task:
+        refresh_task.cancel()
 
 
 app = FastAPI(title="EconSight API", lifespan=lifespan)

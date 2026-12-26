@@ -7935,8 +7935,8 @@ Feature matrix: 80 columns, 107 rows
 <span class="nb">print</span><span class="p">(</span><span class="s2">"ADF Stationarity Test (p &lt; 0.05 -&gt; stationary)"</span><span class="p">)</span>
 <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">df_raw</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
     <span class="n">p</span> <span class="o">=</span> <span class="n">adfuller</span><span class="p">(</span><span class="n">df_raw</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">dropna</span><span class="p">())[</span><span class="mi">1</span><span class="p">]</span>
-    <span class="n">status</span> <span class="o">=</span> <span class="s2">"pass"</span> <span class="k">if</span> <span class="n">p</span> <span class="o">&lt;</span> <span class="mf">0.05</span> <span class="k">else</span> <span class="s2">"fail"</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  [</span><span class="si">{</span><span class="n">status</span><span class="si">}</span><span class="s2">] </span><span class="si">{</span><span class="n">col</span><span class="si">:</span><span class="s2">&lt;22</span><span class="si">}</span><span class="s2"> p=</span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">status</span> <span class="o">=</span> <span class="s2">"stationary"</span> <span class="k">if</span> <span class="n">p</span> <span class="o">&lt;</span> <span class="mf">0.05</span> <span class="k">else</span> <span class="s2">"non-stationary"</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">col</span><span class="si">:</span><span class="s2">&lt;20</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">status</span><span class="si">:</span><span class="s2">&lt;14</span><span class="si">}</span><span class="s2"> p=</span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -7950,14 +7950,14 @@ Feature matrix: 80 columns, 107 rows
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>ADF Stationarity Test (p &lt; 0.05 -&gt; stationary)
-  [fail] gdp                    p=0.8712
-  [fail] cpi                    p=0.9033
-  [fail] unemployment_rate      p=0.0632
-  [fail] ippi                   p=0.9133
-  [fail] overnight_rate         p=0.3577
-  [fail] cadusd                 p=0.1579
-  [fail] bond_10yr              p=0.4656
-  [fail] m2pp                   p=0.9862
+  gdp                  non-stationary p=0.8712
+  cpi                  non-stationary p=0.9033
+  unemployment_rate    non-stationary p=0.0632
+  ippi                 non-stationary p=0.9133
+  overnight_rate       non-stationary p=0.3577
+  cadusd               non-stationary p=0.1579
+  bond_10yr            non-stationary p=0.4656
+  m2pp                 non-stationary p=0.9862
 </pre>
 </div>
 </div>
@@ -8230,8 +8230,8 @@ Scenario            CPI   Unemployment    Overnight
 <span class="n">latest</span> <span class="o">=</span> <span class="n">scores</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Latest (</span><span class="si">{</span><span class="n">scores</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">): score = </span><span class="si">{</span><span class="n">latest</span><span class="p">[</span><span class="s1">'score'</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">/10"</span><span class="p">)</span>
 <span class="n">cs</span> <span class="o">=</span> <span class="n">latest</span><span class="p">[</span><span class="s2">"component_scores"</span><span class="p">]</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Top 5 contributors:"</span><span class="p">)</span>
-<span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">cs</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)[:</span><span class="mi">5</span><span class="p">]:</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">What moved it, in standard deviations from average:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">cs</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">&lt;22</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -8253,12 +8253,15 @@ Scenario            CPI   Unemployment    Overnight
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Latest (2026-11-01): score = 5.2/10
 
-Top 5 contributors:
+What moved it, in standard deviations from average:
   yield_spread          : +0.9052
   cpi                   : +0.6514
   cadusd                : +0.4690
   unemployment_rate     : +0.1076
   gdp                   : -0.1055
+  overnight_rate        : -0.1640
+  ippi                  : -0.3319
+  bond_10yr             : -1.3674
 </pre>
 </div>
 </div>

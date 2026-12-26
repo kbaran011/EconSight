@@ -31,7 +31,7 @@ def _csv_response(
 async def export_indicators(
     conn: psycopg.AsyncConnection = Depends(get_db_readonly),
 ) -> StreamingResponse:
-    """All 36 months of the macro mart as CSV — ready for Power BI Web connector."""
+    """The full macro mart as CSV — ready for Power BI Web connector."""
     sql = """
         SELECT period_date, gdp, cpi, unemployment_rate, ippi, retail_trade,
                overnight_rate, cadusd, bond_10yr, m2pp,
