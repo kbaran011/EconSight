@@ -20,13 +20,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Loan Summary"
                 }
               },
-              "queryRef": "Measures.Loan Summary",
+              "queryRef": "_Measures.Loan Summary",
               "nativeQueryRef": "Loan Summary"
             }
           ]

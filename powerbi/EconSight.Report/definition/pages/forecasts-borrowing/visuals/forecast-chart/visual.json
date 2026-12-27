@@ -39,13 +39,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Recent Actual"
                 }
               },
-              "queryRef": "Measures.Recent Actual",
+              "queryRef": "_Measures.Recent Actual",
               "nativeQueryRef": "Recent Actual",
               "displayName": "Published"
             },
@@ -54,13 +54,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "XGBoost Line"
                 }
               },
-              "queryRef": "Measures.XGBoost Line",
+              "queryRef": "_Measures.XGBoost Line",
               "nativeQueryRef": "XGBoost Line",
               "displayName": "XGBoost"
             },
@@ -69,13 +69,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "VAR Line"
                 }
               },
-              "queryRef": "Measures.VAR Line",
+              "queryRef": "_Measures.VAR Line",
               "nativeQueryRef": "VAR Line",
               "displayName": "VAR"
             },
@@ -84,13 +84,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "P10 Line"
                 }
               },
-              "queryRef": "Measures.P10 Line",
+              "queryRef": "_Measures.P10 Line",
               "nativeQueryRef": "P10 Line",
               "displayName": "P10"
             },
@@ -99,13 +99,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "P90 Line"
                 }
               },
-              "queryRef": "Measures.P90 Line",
+              "queryRef": "_Measures.P90 Line",
               "nativeQueryRef": "P90 Line",
               "displayName": "P90"
             }
@@ -189,7 +189,7 @@
             }
           },
           "selector": {
-            "metadata": "Measures.Recent Actual"
+            "metadata": "_Measures.Recent Actual"
           }
         },
         {
@@ -207,7 +207,7 @@
             }
           },
           "selector": {
-            "metadata": "Measures.XGBoost Line"
+            "metadata": "_Measures.XGBoost Line"
           }
         },
         {
@@ -225,7 +225,7 @@
             }
           },
           "selector": {
-            "metadata": "Measures.VAR Line"
+            "metadata": "_Measures.VAR Line"
           }
         },
         {
@@ -243,7 +243,7 @@
             }
           },
           "selector": {
-            "metadata": "Measures.P10 Line"
+            "metadata": "_Measures.P10 Line"
           }
         },
         {
@@ -261,7 +261,7 @@
             }
           },
           "selector": {
-            "metadata": "Measures.P90 Line"
+            "metadata": "_Measures.P90 Line"
           }
         }
       ],
@@ -284,7 +284,7 @@
             }
           },
           "selector": {
-            "metadata": "Measures.Recent Actual"
+            "metadata": "_Measures.Recent Actual"
           }
         },
         {
@@ -305,7 +305,7 @@
             }
           },
           "selector": {
-            "metadata": "Measures.XGBoost Line"
+            "metadata": "_Measures.XGBoost Line"
           }
         },
         {
@@ -326,7 +326,7 @@
             }
           },
           "selector": {
-            "metadata": "Measures.VAR Line"
+            "metadata": "_Measures.VAR Line"
           }
         },
         {
@@ -347,7 +347,7 @@
             }
           },
           "selector": {
-            "metadata": "Measures.P10 Line"
+            "metadata": "_Measures.P10 Line"
           }
         },
         {
@@ -368,7 +368,7 @@
             }
           },
           "selector": {
-            "metadata": "Measures.P90 Line"
+            "metadata": "_Measures.P90 Line"
           }
         }
       ],
@@ -409,7 +409,7 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Forecast Headline"

@@ -1,6 +1,6 @@
 /// All report calculations, grouped by topic.
-table Measures
-	lineageTag: cfc80b6a-f9a8-539e-bd3b-b716737b4d07
+table _Measures
+	lineageTag: ebb7f660-7e44-56dd-8528-3bf8752aee02
 
 	/// The score for the latest month in the current selection.
 	measure 'Health Score' =
@@ -413,13 +413,13 @@ table Measures
 	column Placeholder
 		dataType: string
 		isHidden
-		lineageTag: 2081afb0-0aae-51b3-82e0-52fc2e8fcc10
+		lineageTag: ac06f2d8-52b8-52ec-acb5-f844dcfb608d
 		summarizeBy: none
 		sourceColumn: Placeholder
 
 		annotation SummarizationSetBy = User
 
-	partition Measures = m
+	partition _Measures = m
 		mode: import
 		source =
 				let

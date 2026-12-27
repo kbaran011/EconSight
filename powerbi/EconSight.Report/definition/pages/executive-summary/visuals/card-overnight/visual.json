@@ -20,13 +20,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Overnight Rate"
                 }
               },
-              "queryRef": "Measures.Overnight Rate",
+              "queryRef": "_Measures.Overnight Rate",
               "nativeQueryRef": "Overnight Rate"
             }
           ]
@@ -122,7 +122,7 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Overnight Rate Subtitle"

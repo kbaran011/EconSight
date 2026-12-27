@@ -20,13 +20,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Yearly Cost Difference"
                 }
               },
-              "queryRef": "Measures.Yearly Cost Difference",
+              "queryRef": "_Measures.Yearly Cost Difference",
               "nativeQueryRef": "Yearly Cost Difference"
             }
           ]

@@ -20,13 +20,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Monthly Payment Today"
                 }
               },
-              "queryRef": "Measures.Monthly Payment Today",
+              "queryRef": "_Measures.Monthly Payment Today",
               "nativeQueryRef": "Monthly Payment Today"
             }
           ]

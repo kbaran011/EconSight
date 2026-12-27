@@ -9,7 +9,7 @@ model Model
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
-ref table Measures
+ref table _Measures
 ref table Date
 ref table Indicator
 ref table 'Forecast Model'

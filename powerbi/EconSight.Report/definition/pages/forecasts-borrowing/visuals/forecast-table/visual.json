@@ -49,13 +49,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Forecast"
                 }
               },
-              "queryRef": "Measures.Forecast",
+              "queryRef": "_Measures.Forecast",
               "nativeQueryRef": "Forecast"
             }
           ]

@@ -39,13 +39,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Health Score"
                 }
               },
-              "queryRef": "Measures.Health Score",
+              "queryRef": "_Measures.Health Score",
               "nativeQueryRef": "Health Score"
             },
             {
@@ -53,13 +53,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Health Score 12M Average"
                 }
               },
-              "queryRef": "Measures.Health Score 12M Average",
+              "queryRef": "_Measures.Health Score 12M Average",
               "nativeQueryRef": "Health Score 12M Average",
               "displayName": "12-month average"
             }
@@ -157,7 +157,7 @@
             }
           },
           "selector": {
-            "metadata": "Measures.Health Score"
+            "metadata": "_Measures.Health Score"
           }
         },
         {
@@ -175,7 +175,7 @@
             }
           },
           "selector": {
-            "metadata": "Measures.Health Score 12M Average"
+            "metadata": "_Measures.Health Score 12M Average"
           }
         }
       ],
@@ -198,7 +198,7 @@
             }
           },
           "selector": {
-            "metadata": "Measures.Health Score"
+            "metadata": "_Measures.Health Score"
           }
         },
         {
@@ -219,7 +219,7 @@
             }
           },
           "selector": {
-            "metadata": "Measures.Health Score 12M Average"
+            "metadata": "_Measures.Health Score 12M Average"
           }
         }
       ],
@@ -260,7 +260,7 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Headline"

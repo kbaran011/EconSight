@@ -34,13 +34,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Latest Reading"
                 }
               },
-              "queryRef": "Measures.Latest Reading",
+              "queryRef": "_Measures.Latest Reading",
               "nativeQueryRef": "Latest Reading",
               "displayName": "Latest"
             },
@@ -49,13 +49,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Change Reading"
                 }
               },
-              "queryRef": "Measures.Change Reading",
+              "queryRef": "_Measures.Change Reading",
               "nativeQueryRef": "Change Reading",
               "displayName": "Change"
             },
@@ -64,13 +64,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Latest Month"
                 }
               },
-              "queryRef": "Measures.Latest Month",
+              "queryRef": "_Measures.Latest Month",
               "nativeQueryRef": "Latest Month",
               "displayName": "Month"
             }

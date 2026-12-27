@@ -20,13 +20,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Inflation"
                 }
               },
-              "queryRef": "Measures.Inflation",
+              "queryRef": "_Measures.Inflation",
               "nativeQueryRef": "Inflation"
             }
           ]
@@ -122,7 +122,7 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Inflation Subtitle"

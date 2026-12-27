@@ -20,13 +20,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Health Score"
                 }
               },
-              "queryRef": "Measures.Health Score",
+              "queryRef": "_Measures.Health Score",
               "nativeQueryRef": "Health Score"
             }
           ]
@@ -58,7 +58,7 @@
                     "Measure": {
                       "Expression": {
                         "SourceRef": {
-                          "Entity": "Measures"
+                          "Entity": "_Measures"
                         }
                       },
                       "Property": "Health Colour"
@@ -127,7 +127,7 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Health Subtitle"

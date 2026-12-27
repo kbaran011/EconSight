@@ -34,13 +34,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Driver Score"
                 }
               },
-              "queryRef": "Measures.Driver Score",
+              "queryRef": "_Measures.Driver Score",
               "nativeQueryRef": "Driver Score",
               "displayName": "Std. devs"
             },
@@ -49,13 +49,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Driver Effect"
                 }
               },
-              "queryRef": "Measures.Driver Effect",
+              "queryRef": "_Measures.Driver Effect",
               "nativeQueryRef": "Driver Effect",
               "displayName": "Effect"
             }
@@ -69,7 +69,7 @@
               "Measure": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "Measures"
+                    "Entity": "_Measures"
                   }
                 },
                 "Property": "Driver Score"
