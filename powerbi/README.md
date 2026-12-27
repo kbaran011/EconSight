@@ -1,12 +1,43 @@
 # EconSight — Power BI Integration
 
+A Power BI report on the Canadian economy for small businesses, stored as a Power BI Project
+(PBIP), so the model, DAX and pages are readable text that can be reviewed in Git.
+
+| Page | Question it answers |
+|---|---|
+| Executive summary | How is the economy doing, and what changed? |
+| Score drivers | Which indicators lift or drag the health score? |
+| Forecasts and borrowing | What comes next, and what would a loan cost? |
+
 ## Opening the Report
 
-1. Install [Power BI Desktop](https://powerbi.microsoft.com/desktop) (free)
-2. Open `EconSight.pbix` (when available)
-3. Click **Refresh** — the report pulls live data from the Railway API
+1. Install [Power BI Desktop](https://powerbi.microsoft.com/desktop) (free, Windows only)
+2. Copy the `powerbi` folder to a short local path, such as `C:\EconSight`
+3. Open `EconSight.pbip` and click **Refresh**. If asked how to sign in to the data source, choose **Anonymous**
 
 No database credentials needed. The report connects to the public API endpoints.
+
+## Data Model
+
+A star schema: four fact tables share the same date and indicator tables.
+
+```mermaid
+erDiagram
+    Date ||--o{ Observations : ""
+    Date ||--o{ "Score History" : ""
+    Date ||--o{ "Score Drivers" : ""
+    Date ||--o{ Forecasts : ""
+    Indicator ||--o{ Observations : ""
+    Indicator ||--o{ "Score Drivers" : ""
+    Indicator ||--o{ Forecasts : ""
+    "Forecast Model" ||--o{ Forecasts : ""
+```
+
+- **Long, not wide:** Power Query unpivots the indicators, so one set of measures covers all ten series.
+- **Different release dates:** GDP is quarterly, so each indicator uses its own latest month.
+- **What-if inputs:** loan amount, years and bank margin feed the payment measures.
+- **Documented measures:** every measure has a description, shown when you hover over it.
+- **`BaseUrl` parameter:** points the whole model at another API, such as a local one.
 
 ## Data Sources
 

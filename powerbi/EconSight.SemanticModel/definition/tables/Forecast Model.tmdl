@@ -1,0 +1,29 @@
+/// The two forecasting models.
+table 'Forecast Model'
+	lineageTag: 6bcf7568-428f-5a3a-918d-93c42e577664
+
+	column Key
+		dataType: string
+		isKey
+		isHidden
+		lineageTag: 1b749621-11fa-581d-844b-4d7ad48cbbc1
+		summarizeBy: none
+		sourceColumn: Key
+
+		annotation SummarizationSetBy = User
+
+	column Model
+		dataType: string
+		lineageTag: a1d7eb6d-368b-5be4-b4a0-75db888f623f
+		summarizeBy: none
+		sourceColumn: Model
+
+		annotation SummarizationSetBy = User
+
+	partition 'Forecast Model' = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Key = text, Model = text], {{"var", "VAR"}, {"xgboost", "XGBoost"}})
+				in
+				    Source

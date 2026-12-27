@@ -1,0 +1,35 @@
+/// The monthly economic health score, from 0 to 10.
+table 'Score History'
+	lineageTag: 5f5dda3f-d007-56b6-b541-cd7aff677ba8
+
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 30d509b6-eb02-5d34-9e28-be1df2cbaa90
+		summarizeBy: none
+		sourceColumn: period_date
+
+		annotation SummarizationSetBy = User
+
+	column Score
+		dataType: double
+		isHidden
+		lineageTag: cf8c3dbd-9f96-5e9f-89b4-94d9893bac10
+		summarizeBy: none
+		sourceColumn: score
+
+		annotation SummarizationSetBy = User
+
+	partition 'Score History' = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(
+				        Web.Contents(BaseUrl, [RelativePath = "api/export/health-score.csv"]),
+				        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				    ),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"period_date", type date}, {"score", type number}}, "en-US")
+				in
+				    Typed

@@ -1,0 +1,5 @@
+/// Where the CSV exports live. Point this at a local API to test changes before they are deployed.
+expression BaseUrl = "https://econsight-production.up.railway.app" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: bb570578-ca0a-5914-8ffe-2fc415ff6478
+
+	annotation PBI_ResultType = Text
