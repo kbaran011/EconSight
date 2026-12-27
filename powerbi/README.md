@@ -14,6 +14,7 @@ No database credentials needed. The report connects to the public API endpoints.
 |---|---|---|
 | Indicators | `/api/export/indicators.csv` | 12 macro series, full history |
 | HealthScore | `/api/export/health-score.csv` | Composite health score history |
+| Score drivers | `/api/export/score-drivers.csv` | How far each indicator is from its average, by month |
 | Forecasts | `/api/export/forecasts.csv` | VAR/XGBoost forecasts with P10/P90 bands |
 
 ## Live Endpoints
@@ -22,6 +23,7 @@ Base URL: `https://econsight-production.up.railway.app`
 
 - `GET /api/export/indicators.csv` — full history of 12 macro series (GDP, CPI, unemployment, etc.)
 - `GET /api/export/health-score.csv` — composite health score history
+- `GET /api/export/score-drivers.csv` — what lifts or drags the health score each month
 - `GET /api/export/forecasts.csv` — VAR/XGBoost forecasts with P10/P90 scenario bands
 
 ## Connecting in Power BI Desktop

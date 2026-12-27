@@ -63,6 +63,27 @@ async def export_health_score(
     return _csv_response(headers, rows, "health-score.csv")
 
 
+@router.get("/export/score-drivers.csv", response_class=StreamingResponse)
+async def export_score_drivers(
+    conn: psycopg.AsyncConnection = Depends(get_db_readonly),
+) -> StreamingResponse:
+    """What moved the health score: one row per month and indicator.
+
+    z_score is standard deviations from that indicator's average, signed so higher is healthier.
+    """
+    sql = """
+        SELECT h.period_date, c.key AS indicator, c.value::numeric AS z_score
+        FROM marts.economic_health_score h
+        CROSS JOIN LATERAL jsonb_each_text(h.component_scores) AS c
+        ORDER BY h.period_date ASC, c.key ASC
+    """
+    async with get_cursor(conn) as cur:
+        await cur.execute(sql)
+        rows = await cur.fetchall()
+        headers = [d[0] for d in (cur.description or [])]
+    return _csv_response(headers, rows, "score-drivers.csv")
+
+
 @router.get("/export/forecasts.csv", response_class=StreamingResponse)
 async def export_forecasts(
     conn: psycopg.AsyncConnection = Depends(get_db_readonly),
