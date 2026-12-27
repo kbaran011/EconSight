@@ -70,7 +70,8 @@ Open **http://localhost**. Data fetches and models train in the background (~3â€
 
 A three-page report for small businesses, built on the live data: a star schema, 38 documented DAX
 measures and a what-if loan calculator. It is stored as a Power BI Project, so every change can be
-reviewed in Git. [See all pages and the data model](powerbi/README.md).
+reviewed in Git. [Read the report as a PDF](powerbi/EconSight.pdf) or
+[see the data model and setup](powerbi/README.md).
 
 ### Connecting other BI tools
 

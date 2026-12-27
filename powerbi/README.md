@@ -13,7 +13,8 @@ A Power BI report on the Canadian economy for small businesses, stored as a Powe
 ![Score drivers](screenshots/score-drivers.png)
 ![Forecasts and borrowing](screenshots/forecasts-borrowing.png)
 
-Screenshots show data to November 2026. Refreshing the report loads the latest.
+No Windows? [Read the report as a PDF](EconSight.pdf). The PDF and images show data to November 2026;
+refreshing the report loads the latest.
 
 ## Opening the Report
 
