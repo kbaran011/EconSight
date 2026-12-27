@@ -3,10 +3,10 @@
   "name": "header",
   "position": {
     "x": 28,
-    "y": 14,
+    "y": 4,
     "z": 1000,
-    "height": 66,
-    "width": 900,
+    "height": 80,
+    "width": 1224,
     "tabOrder": 1000
   },
   "visual": {
@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Forecasts are estimates. In backtests, simple rules beat these models in four of six cases.",
+                    "value": "In backtests, simple rules beat these models in four of six cases. Payments are monthly, at the overnight rate plus the bank's margin.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "10pt",

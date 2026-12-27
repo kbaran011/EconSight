@@ -68,7 +68,7 @@ table _Measures
 		lineageTag: 0a3f378f-3999-5e32-a760-9132616ced64
 
 	/// Text under the score card.
-	measure 'Health Subtitle' = [Health Rating] & " conditions, " & FORMAT([Health Score Change], "+0.0;-0.0;0.0") & " from the month before"
+	measure 'Health Subtitle' = [Health Rating] & ", " & FORMAT([Health Score Change], "+0.0;-0.0;0.0") & " since the month before"
 		displayFolder: 1 Health score
 		lineageTag: fd1d1426-1692-5c33-92d9-5409c7a8c131
 
@@ -149,14 +149,14 @@ table _Measures
 			RETURN
 			    IF(
 			        NOT ISBLANK(Reading),
-			        SWITCH(
+			        IF(ROUND(Reading, 4) = 0, "No change", SWITCH(
 			            SELECTEDVALUE(Indicator[Unit]),
 			            "%", FORMAT(Reading, "+0.00;-0.00;0.00") & " pp",
 			            "pp", FORMAT(Reading, "+0.00;-0.00;0.00") & " pp",
 			            "$M", FORMAT(Reading / 1000, "+$#,##0.0;-$#,##0.0;$#,##0.0") & "B",
 			            "US$", FORMAT(Reading, "+0.000;-0.000;0.000"),
 			            FORMAT(Reading, "+0.0;-0.0;0.0")
-			        )
+			        ))
 			    )
 		displayFolder: 2 Indicators
 		lineageTag: 584b346e-ae1c-57d2-8c5e-b4f7461b53e8
@@ -247,11 +247,11 @@ table _Measures
 	measure 'Driver Headline' =
 			VAR Drivers =
 			    FILTER(
-			        ADDCOLUMNS(ALL(Indicator[Indicator], Indicator[Sort Order]), "@Score", [Driver Score]),
+			        ADDCOLUMNS(ALL(Indicator[Driver], Indicator[Sort Order]), "@Score", [Driver Score]),
 			        NOT ISBLANK([@Score])
 			    )
-			VAR Worst = MAXX(TOPN(1, Drivers, [@Score], ASC), Indicator[Indicator])
-			VAR Best = MAXX(TOPN(1, Drivers, [@Score], DESC), Indicator[Indicator])
+			VAR Worst = MAXX(TOPN(1, Drivers, [@Score], ASC), Indicator[Driver])
+			VAR Best = MAXX(TOPN(1, Drivers, [@Score], DESC), Indicator[Driver])
 			RETURN
 			    "Biggest drag: " & Worst & ". Biggest lift: " & Best & "."
 		displayFolder: 3 Score drivers
@@ -401,14 +401,6 @@ table _Measures
 		formatString: +\$#,##0;-\$#,##0;\$0
 		displayFolder: 5 Borrowing costs
 		lineageTag: fe56a0a5-29eb-5ace-b41f-e17e0cce0ad0
-
-	/// Describes the loan chosen with the sliders.
-	measure 'Loan Summary' =
-			FORMAT(SELECTEDVALUE('Loan Amount'[Loan Amount], 250000), "$#,##0") & " over "
-			    & SELECTEDVALUE('Loan Years'[Loan Years], 5) & " years, at the overnight rate plus "
-			    & FORMAT(SELECTEDVALUE('Bank Margin'[Bank Margin], 4), "0.00") & " points"
-		displayFolder: 5 Borrowing costs
-		lineageTag: e32f688c-980b-5782-aab4-e4601ba0d84f
 
 	column Placeholder
 		dataType: string

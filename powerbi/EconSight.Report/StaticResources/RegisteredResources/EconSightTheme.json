@@ -21,7 +21,7 @@
   "minimum": "#C0392B",
   "textClasses": {
     "callout": {
-      "fontFace": "Georgia",
+      "fontFace": "Segoe UI Semibold",
       "fontSize": 30,
       "color": "#1F2A24"
     },

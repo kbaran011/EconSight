@@ -3,10 +3,10 @@
   "name": "loan-amount",
   "position": {
     "x": 28,
-    "y": 440,
+    "y": 572,
     "z": 5000,
     "height": 120,
-    "width": 196,
+    "width": 166,
     "tabOrder": 5000
   },
   "visual": {

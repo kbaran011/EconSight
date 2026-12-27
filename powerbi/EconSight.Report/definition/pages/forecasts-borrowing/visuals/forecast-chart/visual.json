@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "forecast-chart",
   "position": {
-    "x": 240,
+    "x": 272,
     "y": 88,
     "z": 3000,
-    "height": 340,
-    "width": 1012,
+    "height": 472,
+    "width": 980,
     "tabOrder": 3000
   },
   "visual": {

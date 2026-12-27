@@ -23,11 +23,11 @@
                       "Entity": "Indicator"
                     }
                   },
-                  "Property": "Indicator"
+                  "Property": "Driver"
                 }
               },
-              "queryRef": "Indicator.Indicator",
-              "nativeQueryRef": "Indicator"
+              "queryRef": "Indicator.Driver",
+              "nativeQueryRef": "Driver"
             }
           ]
         },
