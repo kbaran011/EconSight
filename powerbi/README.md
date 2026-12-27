@@ -9,6 +9,12 @@ A Power BI report on the Canadian economy for small businesses, stored as a Powe
 | Score drivers | Which indicators lift or drag the health score? |
 | Forecasts and borrowing | What comes next, and what would a loan cost? |
 
+![Executive summary](screenshots/executive-summary.png)
+![Score drivers](screenshots/score-drivers.png)
+![Forecasts and borrowing](screenshots/forecasts-borrowing.png)
+
+Screenshots show data to November 2026. Refreshing the report loads the latest.
+
 ## Opening the Report
 
 1. Install [Power BI Desktop](https://powerbi.microsoft.com/desktop) (free, Windows only)
