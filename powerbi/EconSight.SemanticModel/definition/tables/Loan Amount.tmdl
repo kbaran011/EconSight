@@ -1,0 +1,22 @@
+/// What-if slider: how much the business borrows.
+table 'Loan Amount'
+	lineageTag: fa82149d-43d6-56a1-927c-99059a375e13
+
+	column 'Loan Amount'
+		dataType: int64
+		formatString: \$#,##0
+		lineageTag: 55569530-a8f5-5c5d-b85b-73ec1eb91cce
+		summarizeBy: none
+		isDataTypeInferred
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+		annotation SummarizationSetBy = User
+
+	partition 'Loan Amount' = calculated
+		mode: import
+		source = GENERATESERIES(50000, 1000000, 25000)

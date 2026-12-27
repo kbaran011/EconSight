@@ -1,0 +1,22 @@
+/// What-if slider: percentage points the bank adds to the overnight rate.
+table 'Bank Margin'
+	lineageTag: beaec9b1-d0fd-528b-97ba-895d539d09f3
+
+	column 'Bank Margin'
+		dataType: double
+		formatString: 0.00
+		lineageTag: 3344ec8d-8410-5402-8f51-f7c563e3a176
+		summarizeBy: none
+		isDataTypeInferred
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+		annotation SummarizationSetBy = User
+
+	partition 'Bank Margin' = calculated
+		mode: import
+		source = GENERATESERIES(0, 8, 0.25)

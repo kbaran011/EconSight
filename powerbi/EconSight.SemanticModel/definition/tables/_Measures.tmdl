@@ -1,0 +1,420 @@
+/// All report calculations, grouped by topic.
+table _Measures
+	lineageTag: ebb7f660-7e44-56dd-8528-3bf8752aee02
+
+	/// The score for the latest month in the current selection.
+	measure 'Health Score' =
+			VAR LatestDate = MAX('Score History'[Date])
+			RETURN
+			    CALCULATE(AVERAGE('Score History'[Score]), 'Score History'[Date] = LatestDate)
+		formatString: 0.0
+		displayFolder: 1 Health score
+		lineageTag: dd9117eb-bc37-5e03-a148-53ddee4b3a5a
+
+	/// The score one month before the latest month.
+	measure 'Health Score Prior Month' =
+			VAR LatestDate = MAX('Score History'[Date])
+			RETURN
+			    CALCULATE(
+			        AVERAGE('Score History'[Score]),
+			        REMOVEFILTERS('Date'),
+			        'Score History'[Date] = EDATE(LatestDate, -1)
+			    )
+		formatString: 0.0
+		displayFolder: 1 Health score
+		lineageTag: 6d154d88-3e97-5ea6-892b-1afe0a0ee937
+
+	/// Change in the score from the month before.
+	measure 'Health Score Change' = [Health Score] - [Health Score Prior Month]
+		formatString: +0.0;-0.0;0.0
+		displayFolder: 1 Health score
+		lineageTag: 08b37504-63aa-5f9d-9610-b8afffd9c73d
+
+	/// Average score over the 12 months ending at the latest month in the selection.
+	measure 'Health Score 12M Average' =
+			VAR LatestDate = MAX('Score History'[Date])
+			VAR MonthsAvailable =
+			    CALCULATE(
+			        COUNTROWS('Score History'),
+			        DATESINPERIOD('Date'[Date], LatestDate, -12, MONTH)
+			    )
+			RETURN
+			    IF(
+			        MonthsAvailable = 12,
+			        CALCULATE(
+			            AVERAGE('Score History'[Score]),
+			            DATESINPERIOD('Date'[Date], LatestDate, -12, MONTH)
+			        )
+			    )
+		formatString: 0.0
+		displayFolder: 1 Health score
+		lineageTag: f83f5908-862d-5641-a120-cb1f62b64f19
+
+	/// Strong from 7, moderate from 5, weak below. Same cut-offs as the website.
+	measure 'Health Rating' =
+			SWITCH(
+			    TRUE(),
+			    ISBLANK([Health Score]), BLANK(),
+			    [Health Score] >= 7, "Strong",
+			    [Health Score] >= 5, "Moderate",
+			    "Weak"
+			)
+		displayFolder: 1 Health score
+		lineageTag: 62ee75e9-8750-5d35-b006-b339282d4d9a
+
+	/// Colour for the current rating.
+	measure 'Health Colour' = SWITCH([Health Rating], "Strong", "#1B7A55", "Moderate", "#C9730A", "Weak", "#C0392B", "#7A7466")
+		displayFolder: 1 Health score
+		lineageTag: 0a3f378f-3999-5e32-a760-9132616ced64
+
+	/// Text under the score card.
+	measure 'Health Subtitle' = [Health Rating] & ", " & FORMAT([Health Score Change], "+0.0;-0.0;0.0") & " since the month before"
+		displayFolder: 1 Health score
+		lineageTag: fd1d1426-1692-5c33-92d9-5409c7a8c131
+
+	/// Page headline that rewrites itself when the data refreshes.
+	measure Headline =
+			VAR LatestDate = MAX('Score History'[Date])
+			RETURN
+			    "Canada's economy is " & LOWER([Health Rating]) & ": " & FORMAT([Health Score], "0.0")
+			        & " out of 10 in " & FORMAT(LatestDate, "mmmm yyyy")
+		displayFolder: 1 Health score
+		lineageTag: 462e2192-1539-531b-b1e6-c434655b76c4
+
+	/// The most recent published reading. Each indicator uses its own latest month, because GDP is quarterly.
+	measure 'Latest Value' =
+			VAR LatestDate = MAX(Observations[Date])
+			RETURN
+			    IF(
+			        HASONEVALUE(Indicator[Key]),
+			        CALCULATE(SUM(Observations[Value]), Observations[Date] = LatestDate)
+			    )
+		formatString: #,##0.00
+		displayFolder: 2 Indicators
+		lineageTag: b51f4c3f-7913-56ae-81fd-864c4ee0d921
+
+	/// The reading before the latest one: a month earlier, or a quarter earlier for GDP.
+	measure 'Previous Value' =
+			VAR LatestDate = MAX(Observations[Date])
+			VAR PreviousDate =
+			    CALCULATE(
+			        MAX(Observations[Date]),
+			        REMOVEFILTERS('Date'),
+			        Observations[Date] < LatestDate
+			    )
+			RETURN
+			    IF(
+			        HASONEVALUE(Indicator[Key]),
+			        CALCULATE(
+			            SUM(Observations[Value]),
+			            REMOVEFILTERS('Date'),
+			            Observations[Date] = PreviousDate
+			        )
+			    )
+		formatString: #,##0.00
+		displayFolder: 2 Indicators
+		lineageTag: a92821a9-ef95-5d50-b2b2-28b979c5626f
+
+	/// Latest reading minus the one before it.
+	measure Change =
+			IF(
+			    NOT ISBLANK([Latest Value]) && NOT ISBLANK([Previous Value]),
+			    [Latest Value] - [Previous Value]
+			)
+		formatString: +#,##0.00;-#,##0.00;0.00
+		displayFolder: 2 Indicators
+		lineageTag: 6987b762-ddd8-59d4-9103-311e77494fbf
+
+	/// Latest value written with its unit, so mixed units can share a table.
+	measure 'Latest Reading' =
+			VAR Reading = [Latest Value]
+			RETURN
+			    IF(
+			        NOT ISBLANK(Reading),
+			        SWITCH(
+			            SELECTEDVALUE(Indicator[Unit]),
+			            "%", FORMAT(Reading, "0.00") & "%",
+			            "pp", FORMAT(Reading, "0.00") & " pp",
+			            "$M", FORMAT(Reading / 1000, "$#,##0.0") & "B",
+			            "US$", FORMAT(Reading, "0.000"),
+			            FORMAT(Reading, "0.0")
+			        )
+			    )
+		displayFolder: 2 Indicators
+		lineageTag: f13b03ea-8cbb-543e-9fba-06db40e80f56
+
+	/// Change since the previous reading, written with its unit.
+	measure 'Change Reading' =
+			VAR Reading = [Change]
+			RETURN
+			    IF(
+			        NOT ISBLANK(Reading),
+			        IF(ROUND(Reading, 4) = 0, "No change", SWITCH(
+			            SELECTEDVALUE(Indicator[Unit]),
+			            "%", FORMAT(Reading, "+0.00;-0.00;0.00") & " pp",
+			            "pp", FORMAT(Reading, "+0.00;-0.00;0.00") & " pp",
+			            "$M", FORMAT(Reading / 1000, "+$#,##0.0;-$#,##0.0;$#,##0.0") & "B",
+			            "US$", FORMAT(Reading, "+0.000;-0.000;0.000"),
+			            FORMAT(Reading, "+0.0;-0.0;0.0")
+			        ))
+			    )
+		displayFolder: 2 Indicators
+		lineageTag: 584b346e-ae1c-57d2-8c5e-b4f7461b53e8
+
+	/// The month of the latest reading.
+	measure 'Latest Month' =
+			VAR LatestDate = MAX(Observations[Date])
+			RETURN
+			    IF(NOT ISBLANK(LatestDate), FORMAT(LatestDate, "mmm yyyy"))
+		displayFolder: 2 Indicators
+		lineageTag: 65e3a842-1976-5153-961d-e8c3312b3134
+
+	/// Latest inflation, percent. Ignores any indicator selection.
+	measure Inflation = CALCULATE([Latest Value], REMOVEFILTERS(Indicator), Indicator[Key] = "cpi_yoy")
+		formatString: 0.00"%"
+		displayFolder: 2 Indicators
+		lineageTag: 224384af-a4e7-519b-8bd8-ec9f80074615
+
+	/// Text under the inflation card.
+	measure 'Inflation Subtitle' =
+			CALCULATE(
+			    [Change Reading] & " since the month before, " & [Latest Month],
+			    REMOVEFILTERS(Indicator),
+			    Indicator[Key] = "cpi_yoy"
+			)
+		displayFolder: 2 Indicators
+		lineageTag: 0adcf812-ca44-5ed7-99db-3cb78d898075
+
+	/// Latest unemployment, percent. Ignores any indicator selection.
+	measure Unemployment = CALCULATE([Latest Value], REMOVEFILTERS(Indicator), Indicator[Key] = "unemployment_rate")
+		formatString: 0.00"%"
+		displayFolder: 2 Indicators
+		lineageTag: df5b118d-f131-57ea-a77f-18783978c0a9
+
+	/// Text under the unemployment card.
+	measure 'Unemployment Subtitle' =
+			CALCULATE(
+			    [Change Reading] & " since the month before, " & [Latest Month],
+			    REMOVEFILTERS(Indicator),
+			    Indicator[Key] = "unemployment_rate"
+			)
+		displayFolder: 2 Indicators
+		lineageTag: 35a04247-2a4f-5b38-9b53-8d3cfd7b1cef
+
+	/// Latest overnight rate, percent. Ignores any indicator selection.
+	measure 'Overnight Rate' = CALCULATE([Latest Value], REMOVEFILTERS(Indicator), Indicator[Key] = "overnight_rate")
+		formatString: 0.00"%"
+		displayFolder: 2 Indicators
+		lineageTag: 14c7c477-df7d-5f1f-aa14-7f1da284916d
+
+	/// Text under the overnight rate card.
+	measure 'Overnight Rate Subtitle' =
+			CALCULATE(
+			    [Change Reading] & " since the month before, " & [Latest Month],
+			    REMOVEFILTERS(Indicator),
+			    Indicator[Key] = "overnight_rate"
+			)
+		displayFolder: 2 Indicators
+		lineageTag: 66145b78-c37b-5ffc-8bf8-fb2c3dc3c607
+
+	/// Standard deviations from average in the latest month. Averages the indicators when several are selected.
+	measure 'Driver Score' =
+			VAR LatestDate = MAX('Score Drivers'[Date])
+			RETURN
+			    CALCULATE(AVERAGE('Score Drivers'[Z Score]), 'Score Drivers'[Date] = LatestDate)
+		formatString: +0.00;-0.00;0.00
+		displayFolder: 3 Score drivers
+		lineageTag: 6ca562d1-1942-5b14-a092-0536f91a835a
+
+	/// Whether the indicator lifts the score or drags it down.
+	measure 'Driver Effect' =
+			SWITCH(
+			    TRUE(),
+			    ISBLANK([Driver Score]), BLANK(),
+			    [Driver Score] >= 0.1, "Lifting the score",
+			    [Driver Score] <= -0.1, "Dragging it down",
+			    "About average"
+			)
+		displayFolder: 3 Score drivers
+		lineageTag: fd6973e9-38be-5fdc-8d10-8d8188133b4e
+
+	/// Green when an indicator lifts the score, red when it drags it down.
+	measure 'Driver Colour' = IF([Driver Score] >= 0, "#1B7A55", "#C0392B")
+		displayFolder: 3 Score drivers
+		lineageTag: 542c298e-59e7-574d-a429-dc5df41717a6
+
+	/// Names the biggest lift and the biggest drag.
+	measure 'Driver Headline' =
+			VAR Drivers =
+			    FILTER(
+			        ADDCOLUMNS(ALL(Indicator[Driver], Indicator[Sort Order]), "@Score", [Driver Score]),
+			        NOT ISBLANK([@Score])
+			    )
+			VAR Worst = MAXX(TOPN(1, Drivers, [@Score], ASC), Indicator[Driver])
+			VAR Best = MAXX(TOPN(1, Drivers, [@Score], DESC), Indicator[Driver])
+			RETURN
+			    "Biggest drag: " & Worst & ". Biggest lift: " & Best & "."
+		displayFolder: 3 Score drivers
+		lineageTag: 0cf649d1-9ed9-5686-9725-d0c7de6a359f
+
+	/// Forecast for the selected model, indicator and month.
+	measure Forecast = IF(HASONEVALUE(Indicator[Key]), AVERAGE(Forecasts[Point]))
+		formatString: #,##0.00
+		displayFolder: 4 Forecasts
+		lineageTag: 467e2bab-f5fd-518d-ab0b-4fa9afeecae4
+
+	/// Low end of the range. One in ten past-style misses would land below it.
+	measure 'Forecast P10' = IF(HASONEVALUE(Indicator[Key]), AVERAGE(Forecasts[Low]))
+		formatString: #,##0.00
+		displayFolder: 4 Forecasts
+		lineageTag: 3ba90da5-c494-5824-bf72-05b210253ed7
+
+	/// High end of the range. One in ten past-style misses would land above it.
+	measure 'Forecast P90' = IF(HASONEVALUE(Indicator[Key]), AVERAGE(Forecasts[High]))
+		formatString: #,##0.00
+		displayFolder: 4 Forecasts
+		lineageTag: 0730fbb6-5d6b-5baa-a688-89a5aa599d99
+
+	/// Month of the newest published reading, whatever dates are selected.
+	measure 'Last Actual Date' = CALCULATE(MAX(Observations[Date]), REMOVEFILTERS('Date'))
+		formatString: mmm yyyy
+		isHidden
+		displayFolder: 4 Forecasts
+		lineageTag: 4eb4c4ec-f7f6-5d23-9d52-ed4c749d8b6f
+
+	/// Published readings for the last 24 months, to give the forecast chart context.
+	measure 'Recent Actual' =
+			VAR LastActual = [Last Actual Date]
+			VAR CurrentDate = MAX('Date'[Date])
+			RETURN
+			    IF(CurrentDate > EDATE(LastActual, -24) && CurrentDate <= LastActual, [Latest Value])
+		formatString: #,##0.00
+		displayFolder: 4 Forecasts
+		lineageTag: ba058dd0-66ac-59e5-89f5-0b77085d2cd2
+
+	/// Chart line that starts at the last published reading, so the forecast joins the history.
+	measure 'XGBoost Line' =
+			IF(
+			    MAX('Date'[Date]) = [Last Actual Date],
+			    [Latest Value],
+			    CALCULATE([Forecast], 'Forecast Model'[Key] = "xgboost")
+			)
+		formatString: #,##0.00
+		displayFolder: 4 Forecasts
+		lineageTag: b8f92b9c-9b3a-5e3e-b68a-890540119283
+
+	/// Chart line that starts at the last published reading, so the forecast joins the history.
+	measure 'VAR Line' =
+			IF(
+			    MAX('Date'[Date]) = [Last Actual Date],
+			    [Latest Value],
+			    CALCULATE([Forecast], 'Forecast Model'[Key] = "var")
+			)
+		formatString: #,##0.00
+		displayFolder: 4 Forecasts
+		lineageTag: 7724d24d-6574-50d0-a4bb-31007cfab98e
+
+	/// Chart line that starts at the last published reading, so the forecast joins the history.
+	measure 'P10 Line' =
+			IF(
+			    MAX('Date'[Date]) = [Last Actual Date],
+			    [Latest Value],
+			    CALCULATE([Forecast P10], 'Forecast Model'[Key] = "xgboost")
+			)
+		formatString: #,##0.00
+		displayFolder: 4 Forecasts
+		lineageTag: 972fccfb-56f8-51c2-a89f-1e7ce6c7bd17
+
+	/// Chart line that starts at the last published reading, so the forecast joins the history.
+	measure 'P90 Line' =
+			IF(
+			    MAX('Date'[Date]) = [Last Actual Date],
+			    [Latest Value],
+			    CALCULATE([Forecast P90], 'Forecast Model'[Key] = "xgboost")
+			)
+		formatString: #,##0.00
+		displayFolder: 4 Forecasts
+		lineageTag: 1930d729-fd98-53e4-98a1-4884a1c4576a
+
+	/// Chart title with the 3-month XGBoost forecast and its range.
+	measure 'Forecast Headline' =
+			VAR Target = SELECTEDVALUE(Indicator[Indicator])
+			VAR TargetDate = CALCULATE(MAX(Forecasts[Date]), Forecasts[Months Ahead] = 3)
+			VAR Point = CALCULATE([Forecast], 'Forecast Model'[Key] = "xgboost", Forecasts[Months Ahead] = 3)
+			VAR LowEnd = CALCULATE([Forecast P10], 'Forecast Model'[Key] = "xgboost", Forecasts[Months Ahead] = 3)
+			VAR HighEnd = CALCULATE([Forecast P90], 'Forecast Model'[Key] = "xgboost", Forecasts[Months Ahead] = 3)
+			RETURN
+			    IF(
+			        ISBLANK(Target),
+			        "Select one indicator",
+			        Target & ": " & FORMAT(Point, "0.00") & " expected in " & FORMAT(TargetDate, "mmmm yyyy")
+			            & ", range " & FORMAT(LowEnd, "0.00") & " to " & FORMAT(HighEnd, "0.00")
+			    )
+		displayFolder: 4 Forecasts
+		lineageTag: 55c17464-fe67-5685-85a1-543c6568c067
+
+	/// XGBoost forecast for the overnight rate, percent.
+	measure 'Overnight Rate in 3 Months' =
+			CALCULATE(
+			    [Forecast],
+			    REMOVEFILTERS(Indicator),
+			    Indicator[Key] = "overnight_rate",
+			    'Forecast Model'[Key] = "xgboost",
+			    Forecasts[Months Ahead] = 3
+			)
+		formatString: 0.00"%"
+		displayFolder: 5 Borrowing costs
+		lineageTag: d8a4b9a9-bcea-5374-979f-300189d4cfec
+
+	/// Monthly payment on the chosen loan at today's overnight rate plus the bank's margin.
+	measure 'Monthly Payment Today' =
+			VAR AnnualRate = ([Overnight Rate] + SELECTEDVALUE('Bank Margin'[Bank Margin], 4)) / 100
+			VAR Months = SELECTEDVALUE('Loan Years'[Loan Years], 5) * 12
+			VAR Principal = SELECTEDVALUE('Loan Amount'[Loan Amount], 250000)
+			RETURN
+			    IF(
+			        AnnualRate = 0,
+			        DIVIDE(Principal, Months),
+			        -PMT(AnnualRate / 12, Months, Principal)
+			    )
+		formatString: \$#,##0
+		displayFolder: 5 Borrowing costs
+		lineageTag: c4da4e59-a20a-59a3-9664-1f052ff08c6f
+
+	/// The same loan at the forecast overnight rate.
+	measure 'Monthly Payment in 3 Months' =
+			VAR AnnualRate = ([Overnight Rate in 3 Months] + SELECTEDVALUE('Bank Margin'[Bank Margin], 4)) / 100
+			VAR Months = SELECTEDVALUE('Loan Years'[Loan Years], 5) * 12
+			VAR Principal = SELECTEDVALUE('Loan Amount'[Loan Amount], 250000)
+			RETURN
+			    IF(
+			        AnnualRate = 0,
+			        DIVIDE(Principal, Months),
+			        -PMT(AnnualRate / 12, Months, Principal)
+			    )
+		formatString: \$#,##0
+		displayFolder: 5 Borrowing costs
+		lineageTag: 3378d319-aacc-595b-9d44-3eeea2ae81cb
+
+	/// Extra or saved cost over 12 months if the loan starts at the forecast rate instead of today's.
+	measure 'Yearly Cost Difference' = ([Monthly Payment in 3 Months] - [Monthly Payment Today]) * 12
+		formatString: +\$#,##0;-\$#,##0;\$0
+		displayFolder: 5 Borrowing costs
+		lineageTag: fe56a0a5-29eb-5ace-b41f-e17e0cce0ad0
+
+	column Placeholder
+		dataType: string
+		isHidden
+		lineageTag: ac06f2d8-52b8-52ec-acb5-f844dcfb608d
+		summarizeBy: none
+		sourceColumn: Placeholder
+
+		annotation SummarizationSetBy = User
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Placeholder = text], {})
+				in
+				    Source

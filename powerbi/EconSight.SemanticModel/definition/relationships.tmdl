@@ -1,0 +1,31 @@
+relationship 5a6deb04-139f-5aec-94ba-547f6966e4b0
+	fromColumn: Observations.Date
+	toColumn: Date.Date
+
+relationship d2ae64d6-be31-5280-add5-a6b3fab8b9fd
+	fromColumn: Observations.'Indicator Key'
+	toColumn: Indicator.Key
+
+relationship 35f90809-d3f6-59ac-90d9-86334457d666
+	fromColumn: 'Score History'.Date
+	toColumn: Date.Date
+
+relationship faaadb96-bfc1-5b61-84db-dae090efdfa2
+	fromColumn: 'Score Drivers'.Date
+	toColumn: Date.Date
+
+relationship b6857c04-9dca-5799-843b-0a286c672b02
+	fromColumn: 'Score Drivers'.'Indicator Key'
+	toColumn: Indicator.Key
+
+relationship 89cf3615-deee-5325-b0b1-cc1b7052b42f
+	fromColumn: Forecasts.Date
+	toColumn: Date.Date
+
+relationship 24f333d0-3d8b-5f37-95bc-c1fab84f25e9
+	fromColumn: Forecasts.'Indicator Key'
+	toColumn: Indicator.Key
+
+relationship 6cbe03a4-56b5-593b-b2f2-2cc9fb4570ae
+	fromColumn: Forecasts.'Model Key'
+	toColumn: 'Forecast Model'.Key

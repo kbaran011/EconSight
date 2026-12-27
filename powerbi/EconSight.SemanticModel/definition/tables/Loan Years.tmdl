@@ -1,0 +1,22 @@
+/// What-if slider: years to repay.
+table 'Loan Years'
+	lineageTag: 2c847c49-1b8a-5fdc-8dcf-bbdf2e51a79e
+
+	column 'Loan Years'
+		dataType: int64
+		formatString: 0
+		lineageTag: c2ffe1c8-b427-5ac4-9107-ee6e830705a5
+		summarizeBy: none
+		isDataTypeInferred
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+		annotation SummarizationSetBy = User
+
+	partition 'Loan Years' = calculated
+		mode: import
+		source = GENERATESERIES(1, 25, 1)

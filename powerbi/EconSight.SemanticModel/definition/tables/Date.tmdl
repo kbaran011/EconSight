@@ -1,0 +1,86 @@
+/// One row per day. Every fact table joins here, so one date filter works everywhere.
+table Date
+	dataCategory: Time
+	lineageTag: 05571171-4cf7-5664-93b5-b0d0e903bd85
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 034cc680-190b-5290-be72-8028a30e8477
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = User
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 4ad72bd2-1e95-59b1-99c1-6a34e6887b61
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = User
+
+	column Quarter
+		dataType: string
+		lineageTag: 9f61ae6f-8129-5dc9-afd3-8e9199780c5b
+		summarizeBy: none
+		sourceColumn: Quarter
+
+		annotation SummarizationSetBy = User
+
+	column 'Month Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 022757e3-7a46-55fb-9779-5f86f1f13a5d
+		summarizeBy: none
+		sourceColumn: Month Number
+
+		annotation SummarizationSetBy = User
+
+	column 'Month Name'
+		dataType: string
+		lineageTag: bd862a14-60b0-5ba0-918a-ca02af64782f
+		summarizeBy: none
+		sourceColumn: Month Name
+		sortByColumn: 'Month Number'
+
+		annotation SummarizationSetBy = User
+
+	column 'Month Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 52829ec5-32b5-55e1-977d-fa9a3513fa52
+		summarizeBy: none
+		sourceColumn: Month Key
+
+		annotation SummarizationSetBy = User
+
+	column Month
+		dataType: string
+		lineageTag: 6e7186a1-9119-52ac-9e9d-87bb0a3d8101
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: 'Month Key'
+
+		annotation SummarizationSetBy = User
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    FirstDate = #date(1996, 1, 1),
+				    LastDate = Date.EndOfYear(Date.AddYears(Date.From(DateTime.LocalNow()), 1)),
+				    Days = List.Dates(FirstDate, Duration.Days(LastDate - FirstDate) + 1, #duration(1, 0, 0, 0)),
+				    Base = Table.FromList(Days, Splitter.SplitByNothing(), type table [Date = date]),
+				    AddYear = Table.AddColumn(Base, "Year", each Date.Year([Date]), Int64.Type),
+				    AddQuarter = Table.AddColumn(AddYear, "Quarter", each "Q" & Text.From(Date.QuarterOfYear([Date])), type text),
+				    AddMonthNumber = Table.AddColumn(AddQuarter, "Month Number", each Date.Month([Date]), Int64.Type),
+				    AddMonthName = Table.AddColumn(AddMonthNumber, "Month Name", each Date.ToText([Date], "MMM", "en-US"), type text),
+				    AddMonthKey = Table.AddColumn(AddMonthName, "Month Key", each [Year] * 100 + [Month Number], Int64.Type),
+				    AddMonth = Table.AddColumn(AddMonthKey, "Month", each Date.ToText([Date], "MMM yyyy", "en-US"), type text)
+				in
+				    AddMonth

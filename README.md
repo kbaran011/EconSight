@@ -40,7 +40,7 @@ src/econsight/
 
 frontend/           # React + TypeScript SPA (Dashboard, Indicators, Forecasts, Ask, Report)
 sql/                # database bootstrap
-powerbi/            # BI tool connection guide
+powerbi/            # Power BI report (PBIP): data model, DAX and pages
 notebooks/          # analysis notebook
 tests/              # pytest suite, run in CI on every push
 ```
@@ -64,7 +64,16 @@ Open **http://localhost**. Data fetches and models train in the background (~3�
 - **Tested** — pytest suite covering clients, loader, models, Ask, and API; full CI on every push
 - **Measured Q&A accuracy** — `python -m econsight.rag.evaluate` scores Ask on 20 questions with known answers, checked against the live database
 
-## Power BI / BI Tool Integration
+## Power BI Report
+
+![Power BI executive summary](powerbi/screenshots/executive-summary.png)
+
+A three-page report for small businesses, built on the live data: a star schema, 38 documented DAX
+measures and a what-if loan calculator. It is stored as a Power BI Project, so every change can be
+reviewed in Git. [Read the report as a PDF](powerbi/EconSight.pdf) or
+[see the data model and setup](powerbi/README.md).
+
+### Connecting other BI tools
 
 Live data is accessible to any BI tool via public CSV endpoints — no database credentials required.
 

@@ -1,0 +1,95 @@
+/// The economic series, with their units and groups.
+table Indicator
+	lineageTag: 1acd55fc-a24b-55db-b2ea-08cc07809f83
+
+	column Key
+		dataType: string
+		isKey
+		isHidden
+		lineageTag: afcff4e2-f9b2-545a-be02-380f4bc2bd53
+		summarizeBy: none
+		sourceColumn: Key
+
+		annotation SummarizationSetBy = User
+
+	column Indicator
+		dataType: string
+		lineageTag: 4ae7c10e-f287-5bfd-9509-20473a4f44c3
+		summarizeBy: none
+		sourceColumn: Indicator
+		sortByColumn: 'Sort Order'
+
+		annotation SummarizationSetBy = User
+
+	column Group
+		dataType: string
+		lineageTag: 1df3ad51-60b8-5692-bcca-1d4db26a7492
+		summarizeBy: none
+		sourceColumn: Group
+
+		annotation SummarizationSetBy = User
+
+	column Unit
+		dataType: string
+		lineageTag: fd3b9875-169d-56cc-b00a-a0426f70af35
+		summarizeBy: none
+		sourceColumn: Unit
+
+		annotation SummarizationSetBy = User
+
+	column 'Sort Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 305e61a6-614c-55a5-af12-9d49440e27ed
+		summarizeBy: none
+		sourceColumn: Sort Order
+
+		annotation SummarizationSetBy = User
+
+	column 'In Health Score'
+		dataType: string
+		lineageTag: f0a1a971-87ce-5d23-8d61-8f8859a941ae
+		summarizeBy: none
+		sourceColumn: In Health Score
+
+		annotation SummarizationSetBy = User
+
+	column 'Has Forecast'
+		dataType: string
+		lineageTag: 4723905b-00cd-51e2-9344-cfa460f4fe2c
+		summarizeBy: none
+		sourceColumn: Has Forecast
+
+		annotation SummarizationSetBy = User
+
+	column Driver
+		dataType: string
+		lineageTag: 52353bb9-147d-59b5-b4b6-e046a0f0e1aa
+		summarizeBy: none
+		sourceColumn: Driver
+		sortByColumn: 'Sort Order'
+
+		annotation SummarizationSetBy = User
+
+	partition Indicator = m
+		mode: import
+		source =
+				let
+				    Source = #table(
+				        type table [Key = text, Indicator = text, Group = text, Unit = text, #"Sort Order" = Int64.Type, #"In Health Score" = text, #"Has Forecast" = text, Driver = text],
+				        {
+				            {"gdp", "GDP", "Growth and trade", "$M", 1, "Yes", "No", "GDP growth"},
+				            {"unemployment_rate", "Unemployment rate", "Labour market", "%", 2, "Yes", "Yes", "Unemployment rate"},
+				            {"cpi_yoy", "CPI inflation", "Prices", "%", 3, "No", "No", "CPI inflation (not scored)"},
+				            {"cpi", "CPI (2002 = 100)", "Prices", "Index", 4, "Yes", "Yes", "CPI inflation vs 2% target"},
+				            {"ippi", "Producer prices (IPPI)", "Prices", "Index", 5, "Yes", "No", "Producer inflation vs 2%"},
+				            {"overnight_rate", "Overnight rate", "Financial conditions", "%", 6, "Yes", "Yes", "Overnight rate"},
+				            {"bond_10yr", "10-year bond yield", "Financial conditions", "%", 7, "Yes", "No", "10-year bond yield"},
+				            {"yield_spread", "Yield spread", "Financial conditions", "pp", 8, "Yes", "No", "Yield spread"},
+				            {"cadusd", "CAD / USD", "Growth and trade", "US$", 9, "Yes", "No", "Stability of CAD / USD"},
+				            {"m2pp", "M2++ money supply", "Financial conditions", "$M", 10, "No", "No", "M2++ money supply (not scored)"}
+				        }
+				    )
+				in
+				    Source
