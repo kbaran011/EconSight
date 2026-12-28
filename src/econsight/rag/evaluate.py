@@ -85,7 +85,14 @@ CASES = [
          "ELSE split_part(key, '_', 1) END "
          f"FROM {_LATEST_SCORE}, jsonb_each_text(component_scores) "
          "ORDER BY value::float LIMIT 1"),
-    Case("How accurate are the forecasts?", "SELECT 'four|4', 'simple'"),
+    Case("How accurate are the forecasts?",
+         "SELECT count(*) || '|' || "
+         "(ARRAY['none','one','two','three','four','five','six','all'])[count(*) + 1], 'simple' "
+         "FROM (SELECT 1 FROM (SELECT target, horizon_months, model_type, "
+         "avg(abs(y_true - y_pred)) AS miss FROM marts.backtest_predictions GROUP BY 1, 2, 3) m "
+         "GROUP BY target, horizon_months "
+         "HAVING min(miss) FILTER (WHERE model_type IN ('no_change', 'trend')) "
+         "<= min(miss) FILTER (WHERE model_type IN ('var', 'xgboost'))) t"),
     Case("Why is retail trade not part of the health score?", "SELECT '2022'"),
     Case("How does inflation affect the health score?", "SELECT '2 ?%|two per ?cent'"),
     Case("How does a higher overnight rate affect small businesses?",

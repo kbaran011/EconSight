@@ -80,6 +80,18 @@ CREATE TABLE IF NOT EXISTS marts.model_forecasts (
     UNIQUE (period_date, target, horizon_months, model_type)
 );
 
+-- marts.backtest_predictions: past forecasts replayed with only the data known at the time
+CREATE TABLE IF NOT EXISTS marts.backtest_predictions (
+    target         text    NOT NULL,
+    horizon_months int     NOT NULL,
+    model_type     text    NOT NULL,
+    origin_date    date    NOT NULL,
+    target_date    date    NOT NULL,
+    y_true         numeric NOT NULL,
+    y_pred         numeric NOT NULL,
+    PRIMARY KEY (target, horizon_months, model_type, target_date)
+);
+
 -- marts.economic_health_score
 CREATE TABLE IF NOT EXISTS marts.economic_health_score (
     period_date      date        PRIMARY KEY,

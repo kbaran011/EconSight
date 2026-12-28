@@ -64,9 +64,11 @@ async def _run_seed() -> None:
                 forecast_count = await _forecast_row_count(conn)
             if forecast_count == 0:
                 logger.info("seed.models_start")
+                from econsight.db.refresh import run_module
                 from econsight.models.forecaster import run_models
 
                 await run_models()
+                await run_module("econsight.models.backtest")
                 logger.info("seed.models_done")
 
         _seed_status = SeedStatus.READY

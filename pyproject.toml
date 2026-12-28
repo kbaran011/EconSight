@@ -13,6 +13,7 @@ dependencies = [
     "pydantic-settings>=2.3",
     "structlog>=24.1",
     "rich>=13.0",
+    "scipy>=1.11",
     "statsmodels>=0.14",
     "xgboost>=2.0",
     "shap>=0.44",
@@ -68,7 +69,7 @@ strict = true
 warn_unused_ignores = false
 
 [[tool.mypy.overrides]]
-module = ["joblib", "shap", "sklearn.*", "xgboost", "statsmodels.*"]
+module = ["joblib", "scipy.*", "shap", "sklearn.*", "xgboost", "statsmodels.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

@@ -8,6 +8,7 @@ import Forecasts from './pages/Forecasts'
 import Indicators from './pages/Indicators'
 import NotFound from './pages/NotFound'
 import Report from './pages/Report'
+import Validation from './pages/Validation'
 import { fetchHealthScore, fetchStatus } from './api/client'
 
 const queryClient = new QueryClient({
@@ -23,6 +24,7 @@ const NAV_LINKS = [
   ['/dashboard',  'Dashboard'],
   ['/indicators', 'Indicators'],
   ['/forecasts',  'Forecasts'],
+  ['/validation', 'Validation'],
   ['/ask',        'Ask'],
   ['/report',     'Report'],
   ['/about',      'About'],
@@ -235,6 +237,7 @@ export default function App() {
               <Route path="/dashboard"  element={<Dashboard />} />
               <Route path="/indicators" element={<Indicators />} />
               <Route path="/forecasts"  element={<Forecasts />} />
+              <Route path="/validation" element={<Validation />} />
               <Route path="/ask"        element={<Ask />} />
               <Route path="/report"     element={<Report />} />
               <Route path="/about"      element={<About />} />

@@ -61,6 +61,24 @@ export const fetchHealthScore = () =>
 export const fetchForecasts = () =>
   api.get<ForecastPoint[]>('/api/forecasts').then(r => r.data)
 
+export type ForecastMethod = 'no_change' | 'trend' | 'var' | 'xgboost'
+
+export interface AccuracyResult {
+  target: string
+  horizon_months: number
+  best_baseline: ForecastMethod
+  scores: {
+    model_type: ForecastMethod
+    average_miss: number
+    improvement: number | null
+    p_value: number | null
+  }[]
+  history: ({ month: string; actual: number } & Record<ForecastMethod, number>)[]
+}
+
+export const fetchValidation = () =>
+  api.get<AccuracyResult[]>('/api/validation').then(r => r.data)
+
 export const queryRAG = (question: string) =>
   api.post<RAGResponse>('/api/rag/query', { question }).then(r => r.data)
 
