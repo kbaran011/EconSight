@@ -7,7 +7,7 @@
 
 **Live demo:** [frontend-production-f45a3.up.railway.app](https://frontend-production-f45a3.up.railway.app)
 
-![EconSight dashboard](docs/screenshot.jpg)
+![EconSight dashboard](docs/screenshot.png)
 
 ---
 
