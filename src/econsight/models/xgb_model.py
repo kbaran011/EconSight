@@ -98,10 +98,13 @@ class XGBForecastModel:
         errors: list[float] = []
         for origin in range(max(len(X) // 2, 10), len(X)):
             known = origin - self.horizon + 1
-            model = self._fit_estimator(X.iloc[:known], y.iloc[:known])
-            pred = self._predict_levels(model, X.iloc[[origin]])[0]
-            errors.append(float(y.iloc[origin]) - float(pred))
+            pred = self.fit_predict(X.iloc[:known], y.iloc[:known], X.iloc[[origin]])
+            errors.append(float(y.iloc[origin]) - pred)
         return np.array(errors)
+
+    def fit_predict(self, X: pd.DataFrame, y: pd.Series, x_origin: pd.DataFrame) -> float:
+        """One forecast from a throwaway fit, for replaying history."""
+        return float(self._predict_levels(self._fit_estimator(X, y), x_origin)[0])
 
     def predict(self, X: pd.DataFrame) -> float:
         if self._model is None:

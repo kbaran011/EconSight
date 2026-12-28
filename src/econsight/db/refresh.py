@@ -9,8 +9,7 @@ from econsight.db.connection import db_connection
 logger = get_logger(__name__)
 
 _CHECK_EVERY_SECONDS = 6 * 60 * 60
-# Forecasts are written last, so their age covers the whole run. A failed run is retried
-# at the next check.
+# A run that fails before the forecasts are written is retried at the next check.
 _IS_STALE_SQL = """
     SELECT COALESCE(max(created_at) < now() - INTERVAL '7 days', false)
     FROM marts.model_forecasts
@@ -23,7 +22,7 @@ async def _is_stale() -> bool:
     return bool(row and row[0])
 
 
-async def _run_module(module: str) -> None:
+async def run_module(module: str) -> None:
     """Run in a separate process, so model training cannot freeze the API."""
     process = await asyncio.create_subprocess_exec(sys.executable, "-m", module)
     if code := await process.wait():
@@ -35,8 +34,9 @@ async def refresh_if_stale() -> bool:
     if not await _is_stale():
         return False
     logger.info("refresh.start")
-    await _run_module("econsight.pipeline")
-    await _run_module("econsight.models.forecaster")
+    await run_module("econsight.pipeline")
+    await run_module("econsight.models.forecaster")
+    await run_module("econsight.models.backtest")
     logger.info("refresh.done")
     return True
 

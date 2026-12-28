@@ -6,6 +6,8 @@ from typing import Any
 
 import psycopg
 
+from econsight.models.accuracy import describe_accuracy, load_accuracy
+
 _LABELS = {
     "cpi_yoy": "CPI inflation, yearly %",
     "unemployment_rate": "Unemployment rate, %",
@@ -64,6 +66,7 @@ class Snapshot:
     series: dict[str, Points]  # oldest first, months without a value left out
     forecasts: list[Forecast]
     drivers: dict[str, float] = field(default_factory=dict)  # latest z-score per component
+    accuracy: str = ""  # how past forecasts did against simple rules
 
     def as_text(self) -> str:
         """Plain-text facts for an LLM prompt.
@@ -89,6 +92,8 @@ class Snapshot:
                 f"{f.model} forecast of {_LABELS[f.series]}, "
                 f"for {f.month:%B %Y}: {f.point:.2f}{band}"
             )
+        if self.accuracy:
+            lines.append(self.accuracy)
         return "\n".join(lines)
 
     def _rate_change(self) -> list[str]:
@@ -166,4 +171,5 @@ async def live_snapshot(conn: psycopg.AsyncConnection) -> Snapshot:
         series,
         [f for f in map(_forecast, forecasts) if f is not None],
         {k: float(v) for k, v in scores[-1][2].items()} if scores else {},
+        describe_accuracy(await load_accuracy(conn)),
     )

@@ -66,10 +66,15 @@ def _snapshot(now: float, before: float) -> Snapshot:
 
 async def test_snapshot_skips_gaps_and_states_cpi_forecasts_as_inflation() -> None:
     conn = MagicMock()
+    past = [
+        ("cpi", 1, m, date(2026, 11, 1), 170.0, p)
+        for m, p in (("no_change", 169.0), ("trend", 169.5), ("var", 168.0), ("xgboost", 169.4))
+    ]
     results = [
         [(date(2026, 11, 1), None, 6.4, 2.5, 3.4, 0.9, 0.7)],
         [(date(2026, 11, 1), 5.16, {"bond_10yr": -1.37})],
         [("cpi", "xgboost", date(2027, 2, 1), 171.7, 168.3, 173.4, 170.0)],
+        past,
     ]
     conn.execute = AsyncMock(
         side_effect=[MagicMock(fetchall=AsyncMock(return_value=r)) for r in results]
@@ -78,6 +83,7 @@ async def test_snapshot_skips_gaps_and_states_cpi_forecasts_as_inflation() -> No
     text = snapshot.as_text()
     assert snapshot.series["cpi_yoy"] == []
     assert "Unemployment rate, %: 6.40 in November 2026" in text
+    assert "simple rules were more accurate than both models in 1 of 1 comparisons" in text
     assert "CPI inflation, yearly %, for February 2027: 1.00 (range -1.00 to 2.00)" in text
 
 

@@ -48,6 +48,30 @@ class ForecastPoint(BaseModel):
     scenario_downside: float | None = None
 
 
+class AccuracyScore(BaseModel):
+    model_type: str
+    average_miss: float
+    improvement: float | None
+    p_value: float | None
+
+
+class AccuracyPoint(BaseModel):
+    month: date
+    actual: float
+    no_change: float
+    trend: float
+    var: float
+    xgboost: float
+
+
+class AccuracyResult(BaseModel):
+    target: str
+    horizon_months: int
+    best_baseline: str
+    scores: list[AccuracyScore]
+    history: list[AccuracyPoint]
+
+
 class RAGRequest(BaseModel):
     question: str
 

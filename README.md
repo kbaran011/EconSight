@@ -35,10 +35,10 @@ src/econsight/
 ├── models/         # VAR/VECM, XGBoost, Monte Carlo bands, SHAP, composite health score
 ├── rag/            # ingestion, retriever, query engine (SQL + semantic routing)
 ├── report/         # WeasyPrint executive brief + full PDF report
-├── api/            # FastAPI app + routers: indicators, forecasts, rag, report, export, status
+├── api/            # FastAPI app + routers: indicators, forecasts, validation, rag, report, export, status
 └── pipeline.py     # end-to-end orchestration
 
-frontend/           # React + TypeScript SPA (Dashboard, Indicators, Forecasts, Ask, Report)
+frontend/           # React + TypeScript SPA (Dashboard, Indicators, Forecasts, Validation, Ask, Report)
 sql/                # database bootstrap
 powerbi/            # Power BI report (PBIP): data model, DAX and pages
 notebooks/          # analysis notebook
@@ -59,6 +59,7 @@ Open **http://localhost**. Data fetches and models train in the background (~3�
 
 - **Composite health score** — 8 z-scored indicators, each with a fixed good/bad direction, averaged to a monthly 0–10 index where 5 is the historical average
 - **1- and 3-month forecasts** — XGBoost point estimates with P10/P90 bands simulated from out-of-sample errors and upside/downside scenarios
+- **Forecast validation** — past forecasts replayed month by month and scored against simple rules with a Diebold–Mariano test; the Validation page also shows where the simple rules win
 - **RAG Q&A** — routes natural language questions to either live SQL queries or semantic search over the methodology notes plus the latest data
 - **PDF report** — one-click executive brief via WeasyPrint
 - **Tested** — pytest suite covering clients, loader, models, Ask, and API; full CI on every push
